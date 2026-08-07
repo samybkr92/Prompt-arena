@@ -144,7 +144,7 @@ export function PromptDock({
 
               {isRunning ? (
                 <Button variant="destructive" size="sm" onClick={onStop}>
-                  <Square className="size-3 fill-current" />
+                  <Square className="size-3.5 fill-current" />
                   Stop
                 </Button>
               ) : (
