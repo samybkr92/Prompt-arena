@@ -38,7 +38,11 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Content
         className={cn(
-          'fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-1.5rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4',
+          // Use an inset flex container so the dialog is perfectly centered
+          // and never clipped by transforms or viewport quirks.
+          'fixed inset-0 z-50 flex items-center justify-center p-4',
+          // The actual panel size and internal layout.
+          'grid w-[calc(100%-1.5rem)] max-w-lg gap-4',
           // Never taller than the viewport on a phone; scroll inside instead.
           'max-h-[calc(100dvh-2rem)] overflow-y-auto scrollbar-thin',
           // Same material as the arena panes — no `bg-*` utility here, or it
