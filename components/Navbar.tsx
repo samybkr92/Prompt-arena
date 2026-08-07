@@ -1,0 +1,98 @@
+'use client';
+
+import { History, KeyRound } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+import { ThemeSwitcher } from '@/components/ThemeSwitcher';
+import { cn } from '@/lib/utils';
+import { PROVIDER_KEYS, PROVIDERS, type ProviderKey } from '@/types';
+
+interface NavbarProps {
+  selectedProviders: ProviderKey[];
+  onToggleProvider: (provider: ProviderKey) => void;
+  providersWithUserKey: ProviderKey[];
+  onOpenApiKeys: () => void;
+  onOpenHistory: () => void;
+  disabled?: boolean;
+}
+
+export function Navbar({
+  selectedProviders,
+  onToggleProvider,
+  providersWithUserKey,
+  onOpenApiKeys,
+  onOpenHistory,
+  disabled = false,
+}: NavbarProps) {
+  return (
+    <header className="sticky top-0 z-30 border-b border-border/70 bg-background/60 backdrop-blur-md">
+      {/*
+        Phone: brand + actions on one row, provider pills wrap to a second.
+        sm+: everything on a single row.
+      */}
+      <div className="safe-x flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 sm:h-14 sm:flex-nowrap sm:gap-4 sm:py-0">
+        <h1 className="shrink-0 select-none text-[15px] font-semibold tracking-[-0.02em] sm:text-[16px]">
+          <span className="brand-gradient">PromptArena</span>
+          <span className="ml-1.5 hidden text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground xs:inline sm:inline">
+            AI
+          </span>
+        </h1>
+
+        <div
+          role="group"
+          aria-label="Active models"
+          className="order-3 flex w-full min-w-0 items-center gap-1 overflow-x-auto pb-0.5 scrollbar-thin sm:order-none sm:w-auto sm:flex-1 sm:pb-0"
+        >
+          {PROVIDER_KEYS.map((provider) => {
+            const meta = PROVIDERS[provider];
+            const active = selectedProviders.includes(provider);
+
+            return (
+              <button
+                key={provider}
+                type="button"
+                aria-pressed={active}
+                disabled={disabled}
+                onClick={() => onToggleProvider(provider)}
+                title={`${active ? 'Hide' : 'Show'} ${meta.label}`}
+                className={cn(
+                  'flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs sm:min-h-0 sm:px-2.5 sm:py-1',
+                  'transition-all duration-200 hover:-translate-y-px',
+                  'disabled:cursor-not-allowed disabled:opacity-50',
+                  active
+                    ? 'glass-flat border-white/20 font-medium text-foreground'
+                    : 'border-border/60 text-muted-foreground hover:border-border hover:text-foreground',
+                )}
+              >
+                <span
+                  className="size-1.5 shrink-0 rounded-full transition-all"
+                  style={{
+                    backgroundColor: `hsl(${meta.accent})`,
+                    opacity: active ? 1 : 0.4,
+                    boxShadow: active ? `0 0 8px hsl(${meta.accent} / 0.9)` : 'none',
+                  }}
+                />
+                {meta.label}
+                {providersWithUserKey.includes(provider) && (
+                  <KeyRound className="size-2.5 opacity-50" aria-label="Key saved" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:ml-0 sm:gap-1.5">
+          <ThemeSwitcher />
+          <Button variant="ghost" size="icon" onClick={onOpenHistory} title="Run history">
+            <History className="size-4" />
+            <span className="sr-only">Run history</span>
+          </Button>
+          <Button variant="ghost" size="icon" onClick={onOpenApiKeys} title="API keys">
+            <KeyRound className="size-4" />
+            <span className="sr-only">API keys</span>
+          </Button>
+        </div>
+      </div>
+    </header>
+  );
+}

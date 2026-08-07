@@ -1,0 +1,45 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String          @id @default(uuid())
+  email     String          @unique
+  createdAt DateTime        @default(now())
+  sessions  PromptSession[]
+}
+
+model PromptSession {
+  id                String          @id @default(uuid())
+  userId            String?
+  user              User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title             String
+  systemInstruction String?
+  userPrompt        String
+  temperature       Float           @default(0.7)
+  createdAt         DateTime        @default(now())
+  responses         ModelResponse[]
+
+  @@index([createdAt])
+}
+
+model ModelResponse {
+  id           String        @id @default(uuid())
+  sessionId    String
+  session      PromptSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  provider     String // 'openai' | 'anthropic' | 'google' | 'groq'
+  modelName    String // 'gpt-4o' | 'claude-3-7-sonnet' | 'gemini-2.5-flash' | 'llama-3.3-70b'
+  outputText   String
+  ttftMs       Int? // Time to First Token (ms)
+  durationMs   Int? // Total execution time (ms)
+  promptTokens Int           @default(0)
+  outputTokens Int           @default(0)
+  createdAt    DateTime      @default(now())
+
+  @@index([sessionId])
+}

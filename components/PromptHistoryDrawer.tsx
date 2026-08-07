@@ -1,0 +1,192 @@
+'use client';
+
+import * as React from 'react';
+import { Database, Loader2, RefreshCw, Trash2 } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { formatDuration } from '@/lib/telemetry';
+import { PROVIDERS, type ProviderKey, type StoredSession } from '@/types';
+
+interface PromptHistoryDrawerProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onLoad: (session: StoredSession) => void;
+}
+
+const formatWhen = (iso: string) => {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+};
+
+/**
+ * Mounted only while the drawer is open, so "fetch on open" is just "fetch on
+ * mount" and every visit gets fresh data without a syncing effect.
+ */
+function HistoryList({ onLoad, onClose }: { onLoad: (s: StoredSession) => void; onClose: () => void }) {
+  const [sessions, setSessions] = React.useState<StoredSession[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [notice, setNotice] = React.useState<string | null>(null);
+  const [reloadToken, setReloadToken] = React.useState(0);
+
+  React.useEffect(() => {
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const res = await fetch('/api/sessions?limit=50', { cache: 'no-store' });
+        const data = await res.json();
+        if (cancelled) return;
+        setSessions(data.sessions ?? []);
+        setNotice(data.available ? null : (data.message ?? 'History is unavailable.'));
+      } catch (err) {
+        if (cancelled) return;
+        setSessions([]);
+        setNotice(err instanceof Error ? err.message : 'Could not reach the history API.');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadToken]);
+
+  const refresh = () => {
+    setLoading(true);
+    setReloadToken((n) => n + 1);
+  };
+
+  const handleDelete = async (id: string) => {
+    const previous = sessions;
+    setSessions((prev) => prev.filter((s) => s.id !== id));
+    try {
+      const res = await fetch(`/api/sessions?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (!res.ok) setSessions(previous); // Server refused — put the row back.
+    } catch {
+      setSessions(previous);
+    }
+  };
+
+  return (
+    <>
+      <div className="flex shrink-0 items-center justify-between border-b border-border/50 px-4 py-2">
+        <span className="text-[11px] text-muted-foreground">
+          {loading ? 'Loading…' : `${sessions.length} run${sessions.length === 1 ? '' : 's'}`}
+        </span>
+        <Button variant="ghost" size="sm" onClick={refresh} disabled={loading}>
+          <RefreshCw className={loading ? 'size-3.5 animate-spin' : 'size-3.5'} />
+          Refresh
+        </Button>
+      </div>
+
+      <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto p-3">
+        {loading && sessions.length === 0 && (
+          <div className="flex items-center justify-center gap-2 py-12 text-xs text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" /> Loading history…
+          </div>
+        )}
+
+        {!loading && notice && (
+          <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-6 text-center">
+            <Database className="size-5 text-muted-foreground" />
+            <p className="text-xs text-muted-foreground">{notice}</p>
+          </div>
+        )}
+
+        {!loading && !notice && sessions.length === 0 && (
+          <p className="py-12 text-center text-xs text-muted-foreground">
+            No runs saved yet. Run a benchmark and it will appear here.
+          </p>
+        )}
+
+        <ul className="space-y-2">
+          {sessions.map((session) => (
+            <li key={session.id}>
+              <div className="group rounded-lg border border-border bg-card/60 transition-colors hover:border-foreground/25">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onLoad(session);
+                    onClose();
+                  }}
+                  className="w-full px-3 py-2.5 text-left"
+                >
+                  <p className="line-clamp-2 text-xs font-medium">{session.title}</p>
+
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                    {session.responses.map((response) => {
+                      const meta = PROVIDERS[response.provider as ProviderKey];
+                      if (!meta) return null;
+                      return (
+                        <span
+                          key={response.id}
+                          title={`${meta.label} · ${response.modelName} · ${formatDuration(
+                            response.durationMs,
+                          )}`}
+                          className="inline-flex items-center gap-1 rounded bg-secondary/70 px-1.5 py-0.5 font-mono text-[9px] text-muted-foreground"
+                        >
+                          <span
+                            className="size-1 rounded-full"
+                            style={{ backgroundColor: `hsl(${meta.accent})` }}
+                          />
+                          {formatDuration(response.durationMs)}
+                        </span>
+                      );
+                    })}
+                  </div>
+
+                  <p className="mt-1.5 font-mono text-[10px] text-muted-foreground/80">
+                    {formatWhen(session.createdAt)} · temp {session.temperature.toFixed(1)}
+                  </p>
+                </button>
+
+                <div className="flex justify-end border-t border-border/40 px-2 py-1">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => handleDelete(session.id)}
+                    title="Delete this run"
+                  >
+                    <Trash2 className="size-3.5" />
+                    <span className="sr-only">Delete run</span>
+                  </Button>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
+  );
+}
+
+export function PromptHistoryDrawer({ open, onOpenChange, onLoad }: PromptHistoryDrawerProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="left-auto right-0 top-0 h-dvh max-h-dvh w-full max-w-md translate-x-0 translate-y-0 grid-rows-[auto_auto_1fr] gap-0 overflow-hidden rounded-none border-y-0 border-r-0 p-0 data-[state=open]:animate-slide-in-right">
+        <DialogHeader className="shrink-0 border-b border-border/70 p-4 pr-12">
+          <DialogTitle className="text-base">Run history</DialogTitle>
+          <DialogDescription className="text-xs">
+            Saved benchmark runs. Loading one restores every pane for comparison.
+          </DialogDescription>
+        </DialogHeader>
+
+        <HistoryList onLoad={onLoad} onClose={() => onOpenChange(false)} />
+      </DialogContent>
+    </Dialog>
+  );
+}

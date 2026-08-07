@@ -1,0 +1,173 @@
+'use client';
+
+import * as React from 'react';
+import { ArrowUp, ChevronDown, Loader2, Sparkles, Square } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+import { Slider } from '@/components/ui/slider';
+import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
+
+interface PromptDockProps {
+  prompt: string;
+  onPromptChange: (value: string) => void;
+  systemPrompt: string;
+  onSystemPromptChange: (value: string) => void;
+  temperature: number;
+  onTemperatureChange: (value: number) => void;
+  isRunning: boolean;
+  onRun: () => void;
+  onStop: () => void;
+  onClear: () => void;
+  onRefine: () => void;
+  isRefining: boolean;
+  refineError: string | null;
+  selectedCount: number;
+}
+
+export function PromptDock({
+  prompt,
+  onPromptChange,
+  systemPrompt,
+  onSystemPromptChange,
+  temperature,
+  onTemperatureChange,
+  isRunning,
+  onRun,
+  onStop,
+  onClear,
+  onRefine,
+  isRefining,
+  refineError,
+  selectedCount,
+}: PromptDockProps) {
+  const [systemOpen, setSystemOpen] = React.useState(false);
+  const canRun = Boolean(prompt.trim()) && selectedCount > 0 && !isRunning;
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      if (canRun) onRun();
+    }
+  };
+
+  return (
+    // Sticky so the composer stays reachable while a phone scrolls the panes.
+    <div className="safe-b safe-x sticky bottom-0 z-20 shrink-0 pt-2">
+      {/* Same material as the four panes, minus the hover lift. */}
+      <div className="pane pane-static glass glass-edge overflow-hidden">
+        {/* System prompt — collapsed to a single line until needed. */}
+        <button
+          type="button"
+          onClick={() => setSystemOpen((v) => !v)}
+          aria-expanded={systemOpen}
+          className="flex w-full items-center gap-1.5 border-b border-border px-3 py-2.5 text-left text-[11px] text-muted-foreground transition-colors hover:text-foreground sm:py-1.5"
+        >
+          <ChevronDown className={cn('size-3 transition-transform', systemOpen && 'rotate-180')} />
+          <span className="font-medium">System</span>
+          <span className="min-w-0 flex-1 truncate opacity-60">
+            {systemPrompt.trim() || 'none'}
+          </span>
+        </button>
+
+        {systemOpen && (
+          <div className="animate-fade-in border-b border-border p-3">
+            <Textarea
+              value={systemPrompt}
+              onChange={(e) => onSystemPromptChange(e.target.value)}
+              placeholder="Applied identically to every selected model, so the comparison stays fair."
+              rows={3}
+              className="border-0 bg-transparent p-0 text-[13px] shadow-none focus-visible:ring-0"
+            />
+          </div>
+        )}
+
+        <div className="p-3">
+          <Textarea
+            value={prompt}
+            onChange={(e) => onPromptChange(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Ask every model the same thing…"
+            rows={2}
+            className="max-h-48 min-h-[3rem] border-0 bg-transparent py-0 pl-1 pr-0 text-[13px] shadow-none focus-visible:ring-0"
+          />
+
+          {refineError && (
+            <p className="mt-2 text-[11px] text-destructive" role="alert">
+              {refineError}
+            </p>
+          )}
+
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] text-muted-foreground">temp</span>
+              <Slider
+                value={[temperature]}
+                onValueChange={([value]) => onTemperatureChange(value)}
+                min={0}
+                max={1}
+                step={0.1}
+                className="w-16 sm:w-20"
+                aria-label="Temperature"
+              />
+              <span className="w-5 font-mono text-[11px] tabular-nums text-muted-foreground">
+                {temperature.toFixed(1)}
+              </span>
+            </div>
+
+            {/* Negative margin keeps the visual weight while giving the tap
+                target a finger-sized hit area on touch screens. */}
+            <button
+              type="button"
+              onClick={onClear}
+              disabled={isRunning || (!prompt && !systemPrompt)}
+              className="-mx-2 -my-2 px-2 py-2 text-[11px] text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+            >
+              Clear
+            </button>
+
+            <div className="ml-auto flex items-center gap-1.5">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onRefine}
+                disabled={isRefining || isRunning || !prompt.trim()}
+                title="Rewrite this into a structured prompt"
+              >
+                {isRefining ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="size-3.5" />
+                )}
+                <span className="hidden sm:inline">Refine</span>
+              </Button>
+
+              {isRunning ? (
+                <Button variant="destructive" size="sm" onClick={onStop}>
+                  <Square className="size-3 fill-current" />
+                  Stop
+                </Button>
+              ) : (
+                <Button
+                  size="sm"
+                  onClick={onRun}
+                  disabled={!canRun}
+                  title="⌘/Ctrl + Enter"
+                  className="sheen gap-1.5 disabled:opacity-40"
+                >
+                  <ArrowUp className="size-3.5" />
+                  Run
+                  {selectedCount > 0 && (
+                    <span className="rounded bg-primary-foreground/15 px-1 font-mono text-[10px]">
+                      {selectedCount}
+                    </span>
+                  )}
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
