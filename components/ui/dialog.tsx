@@ -38,22 +38,31 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Content
         className={cn(
-          'fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-1.5rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4',
-          // Never taller than the viewport on a phone; scroll inside instead.
-          'max-h-[calc(100dvh-2rem)] overflow-y-auto scrollbar-thin',
-          // Same material as the arena panes — no `bg-*` utility here, or it
-          // would override the tint that `.glass` sets.
-          'glass glass-edge rounded-3xl border border-transparent p-5 sm:p-6',
-          'data-[state=open]:animate-slide-up',
+          // Fullscreen centering container so the panel can be placed
+          // reliably in the middle without transforms that cause clipping.
+          'fixed inset-0 z-50 flex items-center justify-center p-4',
+          'data-[state=open]:animate-fade-in',
           className,
         )}
         {...props}
       >
-        {children}
-        <DialogPrimitive.Close className="absolute right-4 top-4 rounded-md p-1 text-muted-foreground opacity-70 transition-opacity hover:bg-accent hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <X className="size-4" />
-          <span className="sr-only">Close</span>
-        </DialogPrimitive.Close>
+        <div
+          className={cn(
+            'grid w-[calc(100%-1.5rem)] max-w-lg gap-4',
+            // Never taller than the viewport on a phone; scroll inside instead.
+            'max-h-[calc(100dvh-2rem)] overflow-y-auto scrollbar-thin',
+            // Same material as the arena panes — no `bg-*` utility here, or it
+            // would override the tint that `.glass` sets.
+            'glass glass-edge rounded-3xl border border-transparent p-5 sm:p-6',
+            'data-[state=open]:animate-slide-up',
+          )}
+        >
+          {children}
+          <DialogPrimitive.Close className="absolute right-4 top-4 rounded-md p-1 text-muted-foreground opacity-70 transition-opacity hover:bg-accent hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <X className="size-4" />
+            <span className="sr-only">Close</span>
+          </DialogPrimitive.Close>
+        </div>
       </DialogPrimitive.Content>
     </DialogPortal>
   );
