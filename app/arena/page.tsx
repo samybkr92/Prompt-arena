@@ -38,7 +38,7 @@ export default function Page() {
   const [isRefining, setIsRefining] = React.useState(false);
   const [refineError, setRefineError] = React.useState<string | null>(null);
 
-  const { keys, endpoints } = useApiKeyStore();
+  const { keys, endpoints, setEndpoint } = useApiKeyStore();
   const catalog = useModelCatalog(keys, endpoints);
   const { streams, isRunning, startStream, stopStream, resetStreams, loadSession } =
     usePromptStream();
@@ -57,9 +57,29 @@ export default function Page() {
     );
   }, []);
 
-  const handleModelChange = React.useCallback((provider: ProviderKey, modelId: string) => {
-    setSelectedModels((prev) => ({ ...prev, [provider]: modelId }));
-  }, []);
+  // A pane routed through OpenRouter runs its endpoint's model, which the
+  // server prefers over this selection — so changing the dropdown alone would
+  // appear to do nothing. Write the choice through to the endpoint as well,
+  // keeping one source of truth for what that pane actually runs.
+  const handleModelChange = React.useCallback(
+    (provider: ProviderKey, modelId: string) => {
+      setSelectedModels((prev) => ({ ...prev, [provider]: modelId }));
+      if (endpoints[provider]?.baseUrl) setEndpoint(provider, { model: modelId });
+    },
+    [endpoints, setEndpoint],
+  );
+
+  // Reflect what a routed pane will actually run. Without this the dropdown
+  // keeps showing the native seed default (claude-sonnet-5) while the run uses
+  // the endpoint's model, so the label contradicts the result.
+  const effectiveModels = React.useMemo(() => {
+    const next = { ...selectedModels };
+    for (const provider of PROVIDER_KEYS) {
+      const endpoint = endpoints[provider];
+      if (endpoint?.baseUrl && endpoint.model) next[provider] = endpoint.model;
+    }
+    return next;
+  }, [selectedModels, endpoints]);
 
   const handleRun = React.useCallback(() => {
     void startStream({
@@ -67,15 +87,15 @@ export default function Page() {
       systemPrompt,
       temperature,
       selectedProviders,
-      selectedModels,
+      selectedModels: effectiveModels,
       customApiKeys: keys,
       customEndpoints: endpoints,
     });
   }, [
+    effectiveModels,
     endpoints,
     keys,
     prompt,
-    selectedModels,
     selectedProviders,
     startStream,
     systemPrompt,
@@ -159,7 +179,7 @@ export default function Page() {
         <ModelGrid
           providers={selectedProviders}
           streams={streams}
-          selectedModels={selectedModels}
+          selectedModels={effectiveModels}
           onModelChange={handleModelChange}
           catalog={catalog}
           disabled={isRunning}

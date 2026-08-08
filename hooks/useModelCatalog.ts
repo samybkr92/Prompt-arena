@@ -42,7 +42,7 @@ export function useModelCatalog(
 
   // Refetch only when the credentials that determine the list actually change.
   const signature = PROVIDER_KEYS.map(
-    (p) => `${p}:${keys[p] ? 'k' : ''}:${endpoints[p]?.baseUrl ?? ''}`,
+    (p) => `${p}:${keys[p] ? 'k' : ''}:${endpoints[p]?.baseUrl ?? ''}:${endpoints[p]?.model ?? ''}`,
   ).join('|');
 
   const inflight = useRef<AbortController | null>(null);
@@ -53,6 +53,7 @@ export function useModelCatalog(
         targets.map(async (provider) => {
           const key = keys[provider];
           const baseUrl = endpoints[provider]?.baseUrl;
+          const model = endpoints[provider]?.model;
           if (!key && !baseUrl) return;
 
           setCatalog((prev) => ({
@@ -65,6 +66,9 @@ export function useModelCatalog(
               headers: {
                 ...(key ? { 'x-provider-key': key } : {}),
                 ...(baseUrl ? { 'x-provider-base-url': baseUrl } : {}),
+                // Lets the server keep this in the list even when it sits
+                // outside the pane's own vendor namespace.
+                ...(model ? { 'x-provider-model': model } : {}),
               },
               signal,
               cache: 'no-store',

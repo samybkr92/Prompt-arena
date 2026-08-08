@@ -99,6 +99,42 @@ async function listGoogle(apiKey: string, signal: AbortSignal): Promise<ModelOpt
     .filter((m) => !CHAT_MODEL_DENYLIST.test(m.id));
 }
 
+/**
+ * Vendor namespace each pane owns on an aggregator like OpenRouter.
+ *
+ * An aggregator serves every vendor from one endpoint, so asking it for models
+ * returns its whole catalogue — hundreds of ids — and the Claude pane would
+ * offer Qwen, Gemini and GPT alongside Claude. Each pane exists to represent
+ * one vendor, so the list is narrowed to that vendor's namespace.
+ */
+const VENDOR_PREFIX: Record<ProviderKey, string> = {
+  openai: 'openai/',
+  anthropic: 'anthropic/',
+  google: 'google/',
+  groq: 'groq/',
+};
+
+/**
+ * Keeps only the pane's own vendor, plus whatever it is currently set to run.
+ *
+ * `keep` matters because the Claude pane's free option is deliberately not an
+ * Anthropic model — filtering it out would leave the selector unable to show
+ * the model actually streaming. Falling back to the unfiltered list keeps
+ * single-vendor endpoints (Ollama, LM Studio) working, where nothing carries
+ * an aggregator-style prefix and the filter would otherwise empty the list.
+ */
+function restrictToVendor(
+  models: ModelOption[],
+  provider: ProviderKey,
+  keep: string,
+): ModelOption[] {
+  const own = models.filter((m) => m.id.startsWith(VENDOR_PREFIX[provider]));
+  if (own.length === 0) return models;
+
+  const current = keep && models.find((m) => m.id === keep);
+  return current && !own.some((m) => m.id === keep) ? [current, ...own] : own;
+}
+
 /** Newest-looking ids first, so the current generation is what you see. */
 function sortModels(models: ModelOption[]): ModelOption[] {
   return [...models].sort((a, b) => {
@@ -140,7 +176,8 @@ export async function GET(req: NextRequest) {
     let models: ModelOption[];
 
     if (baseUrl) {
-      models = await listOpenAICompatible(baseUrl, apiKey, controller.signal);
+      const all = await listOpenAICompatible(baseUrl, apiKey, controller.signal);
+      models = restrictToVendor(all, provider, req.headers.get('x-provider-model')?.trim() ?? '');
     } else if (provider === 'anthropic') {
       models = await listAnthropic(apiKey, controller.signal);
     } else if (provider === 'google') {
