@@ -37,20 +37,30 @@ try {
   const summary = message.split('\n').map((l) => l.trim()).find(Boolean) ?? 'Connection failed';
   console.error(`\n✗ ${summary}`);
 
-  if (/does not exist|P2021|relation/i.test(message)) {
+  // Order matters: a bad password can surface as a connection error on a cold
+  // first attempt, so authentication is tested before reachability — checking
+  // the other way round reports "server unreachable" for what is really a
+  // wrong password, and sends you chasing the network instead of the credential.
+  if (/Authentication failed|password authentication|P1000/i.test(message)) {
+    console.error(
+      '\n  The password is wrong — the server was reached and rejected it.\n\n' +
+        '  Supabase → Settings → Database → Reset database password, copy it from\n' +
+        '  the reveal box (it is shown only once), then run:\n\n' +
+        "    node scripts/set-db-url.mjs 'THE-PASSWORD'\n\n" +
+        '  Any characters are fine — that script percent-encodes them.\n',
+    );
+  } else if (/does not exist|P2021|relation/i.test(message)) {
     console.error('\n  The tables are missing. Run:  npm run db:push\n');
   } else if (/Can't reach|P1001|ENOTFOUND|timeout/i.test(message)) {
     console.error(
       '\n  Could not reach the server. On Supabase use the **Session pooler** string\n' +
         '  (port 5432, host contains "pooler") — the direct db.<ref>.supabase.co host\n' +
-        '  is IPv6-only and unreachable from most networks.\n',
-    );
-  } else if (/password authentication|P1000/i.test(message)) {
-    console.error(
-      '\n  Password rejected. If it contains @ : / ? # or &, URL-encode it\n' +
-        '  (@ becomes %40, # becomes %23).\n',
+        '  is IPv6-only and unreachable from most networks.\n\n' +
+        '  If this is the first attempt after an idle period, run it once more:\n' +
+        '  a cold pooler can refuse the first connection.\n',
     );
   }
+
   process.exit(1);
 } finally {
   await prisma.$disconnect();
