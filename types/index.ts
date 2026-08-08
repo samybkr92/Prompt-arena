@@ -95,31 +95,15 @@ export interface CustomEndpoint {
 export const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
 
 /**
- * What Quick Setup fills in from one OpenRouter key.
+ * The one free OpenAI model on OpenRouter.
  *
- * Only the four providers with no free tier of their own are listed. The other
- * four (Gemini, Mistral, Cohere, GLM) issue free keys directly, so routing them
- * through an aggregator would add a hop and, for three of them, a bill.
- *
- * Of these four, only OpenAI has a free model on OpenRouter — it publishes
- * open weights. Claude, DeepSeek and Perplexity have no free option anywhere,
- * so they run their real models against OpenRouter credits. DeepSeek is cheap
- * enough that this is close to free in practice; the other two are not.
- *
- * Starting points, not guarantees: once a key is saved the live catalog
- * replaces these, so a renamed id degrades rather than breaking.
+ * Scoped to the ChatGPT pane on purpose. OpenAI is the only provider here that
+ * both charges for its own key and publishes open weights, so it is the only
+ * one an OpenRouter key can run for free. Routing any other pane through an
+ * aggregator would just add a hop — and for the paid ones, a second place to
+ * hold credit — so each of the others uses its own key.
  */
-export const OPENROUTER_QUICK_MODELS: Partial<Record<ProviderKey, string>> = {
-  openai: 'openai/gpt-oss-20b:free',
-  anthropic: 'anthropic/claude-haiku-4.5',
-  deepseek: 'deepseek/deepseek-chat-v3.1',
-  perplexity: 'perplexity/sonar',
-};
-
-/** True when Quick Setup's choice for a provider costs nothing to run. */
-export const OPENROUTER_FREE: Partial<Record<ProviderKey, boolean>> = {
-  openai: true,
-};
+export const OPENROUTER_OPENAI_MODEL = 'openai/gpt-oss-20b:free';
 
 export const RETIRED_OPENROUTER_MODELS: Record<string, string> = {
   'openai/gpt-oss-120b:free': 'openai/gpt-oss-20b:free',

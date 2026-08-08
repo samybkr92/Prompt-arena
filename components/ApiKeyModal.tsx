@@ -17,42 +17,32 @@ import { PROVIDER_ENV_VAR } from '@/lib/telemetry';
 import { cn } from '@/lib/utils';
 import {
   OPENROUTER_BASE_URL,
-  OPENROUTER_FREE,
-  OPENROUTER_QUICK_MODELS,
+  OPENROUTER_OPENAI_MODEL,
   PROVIDER_KEYS,
   PROVIDERS,
   type ProviderKey,
 } from '@/types';
 
 /**
- * What each pane actually costs, and how to get it running.
+ * Per-provider answer to: is this key free, and if not, what does it cost?
  *
- * The four providers differ in ways that matter before anyone pastes a key —
- * two are free on their own, one is free only through an open-weights model,
- * and one cannot be free at all. Showing all of that at once was noise, so
- * each tab now states only its own situation.
+ * Every pane uses its own provider's key. ChatGPT is the single exception,
+ * and only because OpenAI publishes open weights — so that option lives in
+ * the ChatGPT tab rather than at the top of the dialog, where it read as if
+ * it applied to everything.
  */
 type Cost = 'free' | 'free-via' | 'paid';
 
-/**
- * Per-provider answer to: is this key free, and if not, does OpenRouter help?
- *
- * The eight split three ways. Four issue free keys directly. OpenAI does not,
- * but publishes open weights, so OpenRouter can run a real OpenAI model for
- * nothing. Claude, DeepSeek and Perplexity have no free option anywhere —
- * OpenRouter included — so they are labelled as costing money rather than
- * being quietly swapped for something else.
- */
 const PROVIDER_INFO: Record<ProviderKey, { cost: Cost; badge: string; note: string }> = {
   openai: {
     cost: 'free-via',
-    badge: 'Free via OpenRouter',
-    note: "OpenAI's own key needs billing. With an OpenRouter key this pane runs gpt-oss-20b — a real OpenAI model — for free.",
+    badge: 'Free option',
+    note: "OpenAI's own key requires billing. It is the only provider here that also publishes open weights, so there is a free route below.",
   },
   anthropic: {
     cost: 'paid',
     badge: 'Paid only',
-    note: 'Anthropic has no free tier and publishes no free model, on OpenRouter or anywhere else. Runs Claude Haiku 4.5, the cheapest current Claude.',
+    note: 'Anthropic has no free tier and publishes no open model, so this pane needs a paid key. Haiku 4.5 is the cheapest current Claude.',
   },
   deepseek: {
     cost: 'paid',
@@ -103,6 +93,75 @@ const inputClass = cn(
   'focus-visible:ring-1 focus-visible:ring-ring',
 );
 
+/**
+ * ChatGPT's free route, and only ChatGPT's.
+ *
+ * Writes the OpenRouter key into the OpenAI slot and points that pane at a
+ * free OpenAI model. Nothing else in the dialog is touched.
+ */
+function OpenRouterOption({ onApplied }: { onApplied: (key: string) => void }) {
+  const { setKey, setEndpoint } = useApiKeyStore();
+  const [draft, setDraft] = React.useState('');
+  const [applied, setApplied] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!applied) return;
+    const t = setTimeout(() => setApplied(false), 2200);
+    return () => clearTimeout(t);
+  }, [applied]);
+
+  const apply = () => {
+    const trimmed = draft.trim();
+    if (!trimmed) return;
+    setKey('openai', trimmed);
+    setEndpoint('openai', { baseUrl: OPENROUTER_BASE_URL, model: OPENROUTER_OPENAI_MODEL });
+    setApplied(true);
+    onApplied(trimmed);
+  };
+
+  return (
+    <div className="space-y-2 rounded-lg border border-border bg-secondary/30 p-2.5">
+      <div className="flex min-w-0 items-center gap-1.5">
+        <Sparkles className="size-3.5 shrink-0 text-foreground" />
+        <span className="text-[11px] font-semibold">Run this pane free</span>
+      </div>
+      <p className="text-[11px] leading-relaxed text-muted-foreground">
+        Paste an{' '}
+        <a
+          href="https://openrouter.ai/keys"
+          target="_blank"
+          rel="noreferrer noopener"
+          className="underline underline-offset-2 hover:text-foreground"
+        >
+          OpenRouter key
+        </a>{' '}
+        (free to create, no card) to run{' '}
+        <span className="font-mono text-foreground">gpt-oss-20b</span> — a real OpenAI model — at
+        no cost.
+      </p>
+      <div className="flex min-w-0 items-center gap-1.5">
+        <input
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder="Paste your OpenRouter key"
+          autoComplete="off"
+          spellCheck={false}
+          className={inputClass}
+        />
+        <Button size="sm" onClick={apply} disabled={!draft.trim()} className="shrink-0">
+          {applied ? (
+            <>
+              <Check className="size-3.5" /> Applied
+            </>
+          ) : (
+            'Use'
+          )}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function ProviderPanel({ provider }: { provider: ProviderKey }) {
   const { keys, endpoints, setKey, clearEndpoint } = useApiKeyStore();
   const meta = PROVIDERS[provider];
@@ -146,11 +205,14 @@ function ProviderPanel({ provider }: { provider: ProviderKey }) {
 
       <p className="text-[11px] leading-relaxed text-muted-foreground">{info.note}</p>
 
+      {/* Only OpenAI has a free route through an aggregator, so only OpenAI
+          shows one. */}
+      {provider === 'openai' && <OpenRouterOption onApplied={setKeyDraft} />}
+
       <div className="space-y-1.5">
         <div className="flex min-w-0 items-baseline justify-between gap-2">
           <label htmlFor={`key-${provider}`} className="text-[11px] font-medium">
-            {meta.vendor} key
-            <span className="ml-1 font-normal text-muted-foreground">(optional)</span>
+            {provider === 'openai' ? 'Or your own OpenAI key' : `${meta.vendor} key`}
           </label>
           <a
             href={meta.consoleUrl}
@@ -191,9 +253,7 @@ function ProviderPanel({ provider }: { provider: ProviderKey }) {
         </p>
       </div>
 
-      {/* Status line for a Quick Setup override — no manual endpoint editing
-          here any more, just visibility into what's routing this pane and a
-          way to undo it. */}
+      {/* Visibility into what is routing this pane, and a way to undo it. */}
       {endpoint && (
         <div className="flex min-w-0 items-center gap-1.5 rounded-lg border border-border bg-secondary/30 px-2.5 py-2 text-[11px]">
           <span className="min-w-0 flex-1 truncate text-muted-foreground">
@@ -224,123 +284,21 @@ function ProviderPanel({ provider }: { provider: ProviderKey }) {
   );
 }
 
-/**
- * Collapses "two separate paid signups" into "one key, mostly free."
- *
- * OpenAI and Anthropic are the only providers here with no free tier — either
- * one means adding billing before a single token streams. One OpenRouter key
- * (free to create, no card needed) can drive both slots instead.
- */
-function QuickSetup({ onApplied }: { onApplied: () => void }) {
-  const { setKey, setEndpoint } = useApiKeyStore();
-  const [key, setKeyDraft] = React.useState('');
-  const [applied, setApplied] = React.useState(false);
-
-  React.useEffect(() => {
-    if (!applied) return;
-    const t = setTimeout(() => setApplied(false), 2200);
-    return () => clearTimeout(t);
-  }, [applied]);
-
-  const apply = () => {
-    const trimmed = key.trim();
-    if (!trimmed) return;
-
-    for (const [provider, model] of Object.entries(OPENROUTER_QUICK_MODELS) as [
-      ProviderKey,
-      string,
-    ][]) {
-      setKey(provider, trimmed);
-      setEndpoint(provider, { baseUrl: OPENROUTER_BASE_URL, model });
-    }
-
-    setApplied(true);
-    onApplied();
-  };
-
-  return (
-    <div className="space-y-2.5 rounded-lg border border-border bg-secondary/30 p-3">
-      <div className="flex min-w-0 items-center gap-1.5">
-        <Sparkles className="size-3.5 shrink-0 text-foreground" />
-        <span className="text-[12px] font-semibold">One key instead of four signups</span>
-      </div>
-
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
-        ChatGPT, Claude, DeepSeek and Perplexity all charge for their own keys. One{' '}
-        <a
-          href="https://openrouter.ai/keys"
-          target="_blank"
-          rel="noreferrer noopener"
-          className="underline underline-offset-2 hover:text-foreground"
-        >
-          OpenRouter key
-        </a>{' '}
-        runs all four from a single balance — and ChatGPT runs free on it. The other four
-        panes are free with their own keys; grab those in their tabs.
-      </p>
-
-      <div className="flex min-w-0 items-center gap-1.5">
-        <input
-          value={key}
-          onChange={(e) => setKeyDraft(e.target.value)}
-          placeholder="Paste your OpenRouter key"
-          autoComplete="off"
-          spellCheck={false}
-          className={inputClass}
-        />
-        <Button size="sm" onClick={apply} disabled={!key.trim()} className="shrink-0">
-          {applied ? (
-            <>
-              <Check className="size-3.5" /> Applied
-            </>
-          ) : (
-            'Apply'
-          )}
-        </Button>
-      </div>
-
-      {/* Spelled out rather than left implied — the header alone read as if
-          the key made all four free, when only ChatGPT is. Derived from the
-          same config Apply uses, so the two cannot drift apart. */}
-      <p className="text-[10px] leading-relaxed text-muted-foreground">
-        Applies to{' '}
-        {(Object.keys(OPENROUTER_QUICK_MODELS) as ProviderKey[])
-          .filter((p) => OPENROUTER_FREE[p])
-          .map((p) => PROVIDERS[p].label)
-          .join(', ')}{' '}
-        <span className="text-emerald-500">free</span>, and{' '}
-        {(Object.keys(OPENROUTER_QUICK_MODELS) as ProviderKey[])
-          .filter((p) => !OPENROUTER_FREE[p])
-          .map((p) => PROVIDERS[p].label)
-          .join(', ')}{' '}
-        <span className="text-amber-500">billed to credits</span>.
-      </p>
-    </div>
-  );
-}
-
 interface ApiKeyModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
 export function ApiKeyModal({ open, onOpenChange }: ApiKeyModalProps) {
-  // Bumped after Quick Setup writes to the store, so an already-open ChatGPT
-  // or Claude tab remounts and re-seeds its local drafts from the new values
-  // instead of silently showing stale fields until the user switches away.
-  const [refreshToken, setRefreshToken] = React.useState(0);
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="text-base">API keys</DialogTitle>
           <DialogDescription className="text-[12px]">
-            Stored in this browser only, and sent solely with your own runs.
+            One key per model, stored in this browser only and sent solely with your own runs.
           </DialogDescription>
         </DialogHeader>
-
-        <QuickSetup onApplied={() => setRefreshToken((n) => n + 1)} />
 
         <Tabs defaultValue="openai">
           <TabsList className="grid h-auto w-full grid-cols-4 gap-0.5">
@@ -362,7 +320,7 @@ export function ApiKeyModal({ open, onOpenChange }: ApiKeyModalProps) {
           {PROVIDER_KEYS.map((provider) => (
             // Remounts per tab so drafts always seed from current storage.
             <TabsContent key={provider} value={provider}>
-              <ProviderPanel key={`${provider}-${refreshToken}`} provider={provider} />
+              <ProviderPanel provider={provider} />
             </TabsContent>
           ))}
         </Tabs>
