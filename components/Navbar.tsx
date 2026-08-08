@@ -41,7 +41,15 @@ export function Navbar({
         <div
           role="group"
           aria-label="Active models"
-          className="order-3 flex w-full min-w-0 items-center gap-1 overflow-x-auto pb-0.5 scrollbar-thin sm:order-none sm:w-auto sm:flex-1 sm:pb-0"
+          /*
+            Wraps on phones rather than scrolling sideways. With eight
+            providers, a single scrolling row left five of them off-screen with
+            nothing to suggest they existed — so most of the arena, and the
+            toggles for it, were undiscoverable on a phone. Wrapping shows all
+            eight at once; the horizontal scroll stays from `sm` up, where the
+            row is wide enough to need it only rarely.
+          */
+          className="order-3 flex w-full min-w-0 flex-wrap items-center gap-1 pb-0.5 sm:order-none sm:w-auto sm:flex-1 sm:flex-nowrap sm:overflow-x-auto sm:pb-0 scrollbar-thin"
         >
           {PROVIDER_KEYS.map((provider) => {
             const meta = PROVIDERS[provider];
