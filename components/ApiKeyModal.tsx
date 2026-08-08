@@ -17,6 +17,7 @@ import { PROVIDER_ENV_VAR } from '@/lib/telemetry';
 import { cn } from '@/lib/utils';
 import {
   OPENROUTER_BASE_URL,
+  OPENROUTER_FREE,
   OPENROUTER_QUICK_MODELS,
   PROVIDER_KEYS,
   PROVIDERS,
@@ -261,12 +262,11 @@ function QuickSetup({ onApplied }: { onApplied: () => void }) {
     <div className="space-y-2.5 rounded-lg border border-border bg-secondary/30 p-3">
       <div className="flex min-w-0 items-center gap-1.5">
         <Sparkles className="size-3.5 shrink-0 text-foreground" />
-        <span className="text-[12px] font-semibold">One key for the four paid panes</span>
+        <span className="text-[12px] font-semibold">One key instead of four signups</span>
       </div>
 
       <p className="text-[11px] leading-relaxed text-muted-foreground">
-        Gemini, Mistral, Cohere and GLM issue free keys directly — grab those in their tabs.
-        ChatGPT, Claude, DeepSeek and Perplexity have no free key, so one{' '}
+        ChatGPT, Claude, DeepSeek and Perplexity all charge for their own keys. One{' '}
         <a
           href="https://openrouter.ai/keys"
           target="_blank"
@@ -275,7 +275,8 @@ function QuickSetup({ onApplied }: { onApplied: () => void }) {
         >
           OpenRouter key
         </a>{' '}
-        covers all four. ChatGPT runs free on it; the other three bill credits.
+        runs all four from a single balance — and ChatGPT runs free on it. The other four
+        panes are free with their own keys; grab those in their tabs.
       </p>
 
       <div className="flex min-w-0 items-center gap-1.5">
@@ -297,6 +298,23 @@ function QuickSetup({ onApplied }: { onApplied: () => void }) {
           )}
         </Button>
       </div>
+
+      {/* Spelled out rather than left implied — the header alone read as if
+          the key made all four free, when only ChatGPT is. Derived from the
+          same config Apply uses, so the two cannot drift apart. */}
+      <p className="text-[10px] leading-relaxed text-muted-foreground">
+        Applies to{' '}
+        {(Object.keys(OPENROUTER_QUICK_MODELS) as ProviderKey[])
+          .filter((p) => OPENROUTER_FREE[p])
+          .map((p) => PROVIDERS[p].label)
+          .join(', ')}{' '}
+        <span className="text-emerald-500">free</span>, and{' '}
+        {(Object.keys(OPENROUTER_QUICK_MODELS) as ProviderKey[])
+          .filter((p) => !OPENROUTER_FREE[p])
+          .map((p) => PROVIDERS[p].label)
+          .join(', ')}{' '}
+        <span className="text-amber-500">billed to credits</span>.
+      </p>
     </div>
   );
 }
