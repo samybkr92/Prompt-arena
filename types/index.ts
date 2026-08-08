@@ -77,6 +77,15 @@ export interface ProviderMeta {
   /** Where to create a key. */
   consoleUrl: string;
   /**
+   * Whether the endpoint understands `stream_options: { include_usage: true }`.
+   *
+   * OpenAI's own API and OpenRouter do. Several compatibility layers do not,
+   * and a server that rejects or ignores an unknown streaming option can fall
+   * back to answering in one piece — which looks like the model being very
+   * slow rather than like an error. Token counts fall back to estimates.
+   */
+  streamUsage?: boolean;
+  /**
    * Restricts the picker to models whose id contains this.
    *
    * For providers whose free tier is one model family rather than the whole
@@ -147,6 +156,7 @@ export const PROVIDERS: Record<ProviderKey, ProviderMeta> = {
     accent: '158 64% 52%',
     apiStyle: 'openai',
     nativeBaseUrl: 'https://api.openai.com/v1',
+    streamUsage: true,
     cost: 'paid',
     vendorPrefix: 'openai/',
     consoleUrl: 'https://platform.openai.com/api-keys',

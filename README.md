@@ -197,4 +197,10 @@ grid all read from that registry.
   Latency and tokens are still measured.
 - Perplexity bills a per-request search fee on top of tokens, so its real cost runs slightly
   above what the table reports.
+- Maths renders through KaTeX. Models disagree on delimiters — some emit `\(x\)`, others
+  `$x$` — so bracket forms are rewritten to the dollar form before parsing, with code spans
+  masked out first.
+- `stream_options: { include_usage: true }` is sent only to endpoints known to accept it.
+  Compatibility layers that reject an unknown streaming option can answer in one piece, which
+  reads as the model being slow. Those providers fall back to estimated token counts.
 - Model prices move. Sonnet 5 is on introductory pricing until 2026-08-31.

@@ -249,6 +249,10 @@ export async function POST(req: NextRequest) {
             ...(baseURL ? { baseURL } : {}),
           });
 
+          // Sent only where it is known to be understood — see `streamUsage`.
+          // A routed pane goes through OpenRouter, which supports it.
+          const wantsUsage = Boolean(PROVIDERS[provider].streamUsage) || Boolean(baseURL);
+
           const res = await openai.chat.completions.create(
             {
               model,
@@ -258,7 +262,7 @@ export async function POST(req: NextRequest) {
                 { role: 'user' as const, content: prompt },
               ],
               stream: true,
-              stream_options: { include_usage: true },
+              ...(wantsUsage ? { stream_options: { include_usage: true as const } } : {}),
             },
             { signal: abortController.signal },
           );

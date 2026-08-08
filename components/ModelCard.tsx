@@ -3,6 +3,9 @@
 import * as React from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
+import 'katex/dist/katex.min.css';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { AlertTriangle, Check, ChevronDown, Copy, Download, Loader2 } from 'lucide-react';
@@ -74,6 +77,29 @@ function Stat({ label, value, title }: { label: string; value: string; title: st
       <span className="text-foreground/75">{value}</span>
     </span>
   );
+}
+
+/**
+ * Rewrites LaTeX bracket delimiters into the dollar form `remark-math` parses.
+ *
+ * Models are split on which they emit — OpenAI and Mistral favour `\(x\)` and
+ * `\[x\]`, others use `$x$`. `remark-math` only understands the dollar form,
+ * so half the providers rendered raw backslashes and the comparison was
+ * unreadable for anything mathematical. Fenced code is masked out first, so a
+ * code sample containing brackets is left exactly as written.
+ */
+function normaliseMath(text: string): string {
+  const blocks: string[] = [];
+  const masked = text.replace(/```[\s\S]*?```|`[^`\n]*`/g, (m) => {
+    blocks.push(m);
+    return `\u0000${blocks.length - 1}\u0000`;
+  });
+
+  const converted = masked
+    .replace(/\\\[([\s\S]+?)\\\]/g, (_, body) => `$$${body}$$`)
+    .replace(/\\\(([\s\S]+?)\\\)/g, (_, body) => `$${body}$`);
+
+  return converted.replace(/\u0000(\d+)\u0000/g, (_, i) => blocks[Number(i)]);
 }
 
 export function ModelCard({
@@ -287,8 +313,12 @@ export function ModelCard({
 
         {state.text && (
           <div className="stream-prose" data-streaming={state.isStreaming ? 'true' : 'false'}>
-            <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
-              {state.text}
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm, remarkMath]}
+              rehypePlugins={[rehypeKatex]}
+              components={markdownComponents}
+            >
+              {normaliseMath(state.text)}
             </ReactMarkdown>
           </div>
         )}
