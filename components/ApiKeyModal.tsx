@@ -72,7 +72,7 @@ const PROVIDER_INFO: Record<ProviderKey, { cost: Cost; badge: string; note: stri
   zai: {
     cost: 'free',
     badge: 'Free tier',
-    note: 'Z.ai bills the larger GLM models, but GLM-4 Flash is free — this pane defaults to it.',
+    note: 'Z.ai bills the larger GLM models. The Flash tier (4.7 and 4.5) is free with a 1000-request daily cap — this pane defaults to it. Picking GLM-4.6 or 5.2 will bill your balance.',
   },
 };
 

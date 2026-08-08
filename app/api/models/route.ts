@@ -188,6 +188,22 @@ export async function GET(req: NextRequest) {
 
     if (models.length === 0) return NextResponse.json(fallback);
 
+    /*
+      Carry the seed catalog's free flags onto the live list.
+
+      Only OpenRouter reports per-token pricing on its models endpoint; every
+      provider's own endpoint returns ids alone. Without this, a provider whose
+      free tier is a specific model — Z.ai, where the Flash tier is free and
+      GLM-4.6/5.2 bill — showed no free markers at all, so the picker gave no
+      way to tell them apart and a click could silently start billing.
+    */
+    const seedFree = new Set(meta.models.filter((m) => m.free).map((m) => m.id));
+    if (seedFree.size > 0) {
+      models = models.map((m) =>
+        m.free === undefined && seedFree.has(m.id) ? { ...m, free: true } : m,
+      );
+    }
+
     return NextResponse.json({
       provider,
       models: sortModels(models),

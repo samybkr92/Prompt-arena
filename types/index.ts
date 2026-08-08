@@ -265,12 +265,16 @@ export const PROVIDERS: Record<ProviderKey, ProviderMeta> = {
     key: 'zai',
     label: 'GLM',
     vendor: 'Z.ai',
+    // `glm-4-flash` is BigModel's (China) name and 404s here; Z.ai's free
+    // models are the Flash tier. Defaulting to a paid one bills the user for
+    // what the UI calls a free pane.
     models: [
+      { id: 'glm-4.7-flash', label: 'GLM-4.7 Flash', free: true },
+      { id: 'glm-4.5-flash', label: 'GLM-4.5 Flash', free: true },
       { id: 'glm-4.6', label: 'GLM-4.6' },
-      { id: 'glm-4.5-air', label: 'GLM-4.5 Air' },
-      { id: 'glm-4-flash', label: 'GLM-4 Flash', free: true },
+      { id: 'glm-5.2', label: 'GLM-5.2' },
     ],
-    defaultModel: 'glm-4-flash',
+    defaultModel: 'glm-4.5-flash',
     storageKey: 'zai_key',
     baseUrlKey: 'zai_base_url',
     customModelKey: 'zai_custom_model',
