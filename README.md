@@ -1,20 +1,82 @@
 # PromptArena
 
-Run one prompt against **ChatGPT, Claude, Gemini and Groq simultaneously** and watch every
-answer stream in side by side, with measured time-to-first-token, throughput, token counts and
-cost per provider.
+**One prompt. Eight models. Side by side, in real time.**
 
-- **Landing page** — `/`
-- **Arena** — `/arena`
+Choosing a model is guesswork. Benchmarks measure someone else's task, vendor pages measure
+their own, and the only test that matters — *how does this model answer **my** prompt?* — is
+the one nobody makes easy. So people open eight browser tabs, paste the same text eight times,
+and compare from memory. By the last tab they have already reworded the prompt, and the
+comparison is worthless.
+
+PromptArena removes the tabs. Write a prompt once and it goes to every model **simultaneously,
+byte-for-byte identical**, streaming into eight panes at the same time. You watch them diverge
+live — who starts fastest, who rambles, who actually answers the question.
 
 ---
 
-## Requirements
+## What it is for
 
-| | Version |
+| You want to know | What the arena shows you |
 |---|---|
-| Node | 20+ (built on 25) |
-| PostgreSQL | optional — only for run history |
+| Which model should ship in my product? | Eight real answers to *your* prompt, not a leaderboard |
+| Is the cheap model good enough here? | The expensive and cheap answer, next to each other, with both prices |
+| Why does my app feel slow? | Time-to-first-token per model, measured on the server |
+| What will this feature cost at scale? | Exact token counts and dollar cost before you ship |
+| Is my prompt the problem, or the model? | Change one word, rerun everything, see who moved |
+
+It is a **decision tool**, not a chat app. Every number on screen is measured from the actual
+response — nothing is estimated, and nothing is cached between runs.
+
+---
+
+## The eight
+
+| Model | Vendor | Its own key | Notes |
+|---|---|---|---|
+| **ChatGPT** | OpenAI | paid — *free route below* | Only vendor here that also publishes open weights |
+| **Claude** | Anthropic | paid | No free tier and no open model, anywhere |
+| **DeepSeek** | DeepSeek | paid, ~$0.28/M in | Cheap enough that a dollar lasts |
+| **Perplexity** | Perplexity | paid | Answers from live web search |
+| **Gemini** | Google AI Studio | **free** | Free key, daily quota, no card |
+| **Mistral** | Mistral AI | **free tier** | Rate-limited, no card |
+| **Cohere** | Cohere | **free tier** | Trial keys, not for production |
+| **GLM** | Z.ai | **free tier** | GLM-4 Flash is free |
+
+### Running it for free
+
+Four of the eight hand out free keys with no card — Gemini, Mistral, Cohere and GLM. Get those
+from the links in each provider's tab and those panes work immediately.
+
+**ChatGPT gets a fifth free pane.** OpenAI charges for its own key but publishes open weights,
+so a free [OpenRouter](https://openrouter.ai/keys) key runs `gpt-oss-20b` — a genuine OpenAI
+model — at no cost. That option lives inside the ChatGPT tab, because it applies to nothing
+else.
+
+**Claude, DeepSeek and Perplexity cost money, and no trick changes that.** There is no free
+Claude on any provider or aggregator. Rather than quietly swap in a lookalike and let you
+compare something that isn't Claude, those panes say plainly that they need a paid key.
+DeepSeek is cheap enough to be near-free in practice.
+
+---
+
+## How it works
+
+**One connection, eight streams.** `POST /api/stream-compare` opens a single `ReadableStream`.
+Every selected model runs concurrently and writes `start` / `telemetry` / `chunk` / `usage` /
+`completion` / `error` frames tagged with its provider id into that one stream. The client
+applies frames to a ref and flushes to React once per animation frame — eight models streaming
+at once stays smooth instead of thrashing the reconciler.
+
+**Latency is measured server-side**, between sending the request and the first token arriving,
+so the comparison reflects the model rather than your wifi.
+
+**Six of the eight need no SDK.** DeepSeek, Perplexity, Mistral, Cohere and GLM all speak
+OpenAI's chat-completions format, so the provider registry carries an `apiStyle` and a base URL
+and one client covers them. Only Anthropic and Google ship bespoke clients.
+
+**Your keys stay yours.** They live in `localStorage`, ride along with your own request, build
+the provider client, and are stripped from any error text before it comes back. Nothing is
+written server-side.
 
 ---
 
@@ -26,39 +88,31 @@ cp .env.example .env
 npm run dev
 ```
 
-Open <http://localhost:3000>. No keys are needed to boot — each pane reports that it needs one.
-
-### Adding provider keys
+Open <http://localhost:3000>. No keys are needed to boot — each pane tells you what it wants.
 
 Keys can come from either side:
 
-1. **In the browser** — click **API keys** in the arena. Stored in `localStorage`, sent only with
-   your own requests. This is what end users do.
-2. **On the server** — set them in `.env` as a fallback for everyone. A user-supplied key always
-   wins over the server one.
+1. **In the browser** — the **API keys** button in the arena. One tab per provider, each stating
+   what that key costs. This is what end users do.
+2. **On the server** — `.env`, as a fallback for everyone. A user-supplied key always wins.
 
-| Provider | Env var | Free tier |
-|---|---|---|
-| OpenAI | `OPENAI_API_KEY` | no |
-| Anthropic | `ANTHROPIC_API_KEY` | no |
-| Google AI Studio | `GEMINI_API_KEY` | **yes** |
-| Groq | `GROQ_API_KEY` | **yes** |
-
-### Running with no paid keys
-
-Any pane can be pointed at an OpenAI-compatible endpoint instead of its native SDK, via
-**API keys → Custom endpoint**:
-
-- **OpenRouter** — free API key; any model id ending `:free` costs nothing.
-- **Ollama** (`http://localhost:11434/v1`) — fully local, **no key required**; the key check is
-  skipped whenever a base URL is set.
-- **LM Studio** (`http://localhost:1234/v1`) — same.
+| Provider | Env var |
+|---|---|
+| OpenAI | `OPENAI_API_KEY` |
+| Anthropic | `ANTHROPIC_API_KEY` |
+| DeepSeek | `DEEPSEEK_API_KEY` |
+| Perplexity | `PERPLEXITY_API_KEY` |
+| Google AI Studio | `GEMINI_API_KEY` |
+| Mistral | `MISTRAL_API_KEY` |
+| Cohere | `COHERE_API_KEY` |
+| Z.ai | `ZAI_API_KEY` |
 
 ---
 
 ## Run history (optional)
 
-History is disabled unless `DATABASE_URL` is set — the arena works fully without it.
+Runs are kept in the browser by default. Set `DATABASE_URL` to persist them server-side and
+share across devices — the arena works fully without it.
 
 ```bash
 # .env
@@ -74,34 +128,50 @@ npm run db:studio   # inspect them
 
 ## Deploying
 
-The app is a standard Next.js 16 App Router project and runs on any Node host.
+A standard Next.js App Router project; runs on any Node host.
 
-### Vercel
-
-1. Push to GitHub and import the repo.
-2. Set environment variables (below).
-3. Deploy. `npm run build` runs `prisma generate` first, which is required for the Prisma client
-   to exist in the bundle.
-
-### Environment variables
+**Vercel** — import the repo, set the variables below, deploy. `npm run build` runs
+`prisma generate` first, which the bundled Prisma client requires.
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `NEXT_PUBLIC_SITE_URL` | recommended | Absolute origin for canonical URLs, Open Graph, `robots.txt` and `sitemap.xml`. On Vercel this is derived automatically; set it explicitly anywhere else. |
-| `DATABASE_URL` | no | Enables run history. |
+| `NEXT_PUBLIC_SITE_URL` | recommended | Canonical URLs, Open Graph, `robots.txt`, `sitemap.xml`. Derived automatically on Vercel. |
+| `DATABASE_URL` | no | Enables server-side run history. |
 | `OPENAI_API_KEY` etc. | no | Server-side fallback keys. |
 
-### Any other Node host
-
 ```bash
-npm ci
-npm run build
-npm start
+npm ci && npm run build && npm start
 ```
 
 > **Streaming caveat.** `/api/stream-compare` is Server-Sent Events. Response buffering must be
-> off or answers arrive in one batch at the end. `compress: false` and `X-Accel-Buffering: no`
-> are already set; if you front the app with nginx, also add `proxy_buffering off;`.
+> off or every answer arrives in one batch at the end. `compress: false` and
+> `X-Accel-Buffering: no` are already set; behind nginx, also add `proxy_buffering off;`.
+
+---
+
+## Layout
+
+```
+app/
+  page.tsx               Landing page (static server component)
+  arena/page.tsx         The comparison UI (client)
+  api/
+    stream-compare/      Multiplexes every provider into one SSE stream
+    refine-prompt/       Rewrites a draft prompt into a structured one
+    sessions/            Run history (no-ops without DATABASE_URL)
+    models/              Live model discovery, filtered to each pane's vendor
+components/              UI; the glass material lives in app/globals.css
+hooks/
+  usePromptStream.ts     Consumes the SSE feed, rAF-batched
+  useApiKeyStore.ts      Keys and endpoint overrides in localStorage
+lib/telemetry.ts         Cost table, duration and token formatting
+types/index.ts           The provider registry — add a model or vendor here
+prisma/schema.prisma     PromptSession + ModelResponse
+```
+
+Adding a ninth provider is one entry in `PROVIDERS` (`types/index.ts`). If it speaks OpenAI's
+format, that is the whole change — the stream route, model discovery, key modal, navbar and
+grid all read from that registry.
 
 ---
 
@@ -118,41 +188,13 @@ npm start
 
 ---
 
-## Architecture
-
-```
-app/
-  page.tsx               Landing page (static server component)
-  arena/page.tsx         The comparison UI (client)
-  api/
-    stream-compare/      Multiplexes 4 providers into one SSE stream
-    refine-prompt/       Rewrites a draft prompt into a structured one
-    sessions/            Run history (no-ops without DATABASE_URL)
-    models/              Live model discovery per provider
-components/              UI, incl. the glass material in globals.css
-hooks/
-  usePromptStream.ts     Consumes the SSE feed, rAF-batched
-  useApiKeyStore.ts      Keys + custom endpoints in localStorage
-lib/telemetry.ts         Cost table and duration/token formatting
-prisma/schema.prisma     PromptSession + ModelResponse
-```
-
-**How the streaming works.** One `POST /api/stream-compare` opens a `ReadableStream`. Each
-selected provider runs concurrently and writes `start` / `telemetry` / `chunk` / `usage` /
-`completion` / `error` events tagged with its provider id into that single stream. The client
-parses the frames and applies them to a ref, flushing to React once per animation frame — four
-models streaming at once stays smooth instead of thrashing the reconciler.
-
-**Keys are never persisted server-side.** They arrive in the request body, are used to construct
-the provider client, and are stripped from any error text before it is sent back.
-
----
-
 ## Notes
 
-- Anthropic panes run with `thinking: disabled`. Claude 5 models think adaptively by default,
-  which would make time-to-first-token measure a reasoning pass rather than the first token —
-  not comparable with the other three.
-- The cost column shows `—` for any model not in `MODEL_PRICING` (`lib/telemetry.ts`), including
-  custom-endpoint models. Latency and tokens are still measured.
-- Model prices change. Sonnet 5 is on introductory pricing until 2026-08-31.
+- Claude panes run with `thinking: disabled`. Claude 5 models think adaptively by default, which
+  would make time-to-first-token measure a reasoning pass rather than a first token — not
+  comparable with the others.
+- The cost column shows `—` for any model missing from `MODEL_PRICING` (`lib/telemetry.ts`).
+  Latency and tokens are still measured.
+- Perplexity bills a per-request search fee on top of tokens, so its real cost runs slightly
+  above what the table reports.
+- Model prices move. Sonnet 5 is on introductory pricing until 2026-08-31.
