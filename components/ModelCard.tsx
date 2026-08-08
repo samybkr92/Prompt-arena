@@ -155,7 +155,11 @@ export function ModelCard({
 
   return (
     <section
-      className="pane glass glass-edge relative flex min-h-0 flex-col overflow-hidden"
+      // `glass-flat`, matching the landing page. The blurred `.glass` averages
+      // the background motif into flat colour, so the panes read as opaque
+      // cards; the flat sheet lets the arcs and lattice stay legible straight
+      // through the pane, which is what makes it read as glass at all.
+      className="pane glass-flat glass-edge relative flex min-h-0 flex-col overflow-hidden"
       style={{ ['--pa' as string]: meta.accent }}
       data-streaming={state.isStreaming ? 'true' : 'false'}
       aria-label={`${meta.label} output`}

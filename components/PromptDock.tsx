@@ -55,7 +55,9 @@ export function PromptDock({
     // Sticky so the composer stays reachable while a phone scrolls the panes.
     <div className="safe-b safe-x sticky bottom-0 z-20 shrink-0 pt-2">
       {/* Same material as the four panes, minus the hover lift. */}
-      <div className="pane pane-static glass glass-edge relative overflow-hidden">
+      {/* `glass-flat` to match the arena panes and the landing page — see the
+          note in ModelCard on why the blurred variant flattens the motif. */}
+      <div className="pane pane-static glass-flat glass-edge relative overflow-hidden">
         {/* System prompt — collapsed to a single line until needed. */}
         <button
           type="button"
