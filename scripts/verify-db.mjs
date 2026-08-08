@@ -8,10 +8,18 @@
  */
 import { PrismaClient } from '@prisma/client';
 
-const url = process.env.DATABASE_URL?.trim();
+// Same order the app uses — Vercel's Supabase integration sets
+// POSTGRES_PRISMA_URL rather than DATABASE_URL.
+const url = ['DATABASE_URL', 'POSTGRES_PRISMA_URL', 'POSTGRES_URL']
+  .map((n) => process.env[n]?.trim())
+  .find(Boolean);
 
 if (!url) {
-  console.error('\n✗ DATABASE_URL is not set.\n  Add it to .env, then run this again.\n');
+  console.error(
+    '\n✗ No database URL found.\n' +
+      '  Checked DATABASE_URL, POSTGRES_PRISMA_URL, POSTGRES_URL.\n' +
+      '  Add one to .env, then run this again.\n',
+  );
   process.exit(1);
 }
 
@@ -19,7 +27,7 @@ if (!url) {
 const redacted = url.replace(/:\/\/([^:]+):[^@]+@/, '://$1:••••••@');
 console.log(`\nConnecting to ${redacted}`);
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ datasources: { db: { url } } });
 
 try {
   const [vaults, sessions] = await Promise.all([
