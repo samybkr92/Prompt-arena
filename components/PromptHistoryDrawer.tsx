@@ -186,14 +186,24 @@ export function PromptHistoryDrawer({ open, onOpenChange, onLoad }: PromptHistor
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/*
-        `fixed inset-y-0 right-0` docks this to the right edge and escapes the
-        base panel's flex-centering (a `position: fixed` child ignores its
-        flex parent's `align-items`/`justify-content` entirely, so it's free
-        to position itself via its own inset properties). `max-h-none`
-        overrides the base panel's `max-h-[calc(100dvh-2rem)]` — a drawer
-        should run the full viewport height, not sit 2rem short of it.
+        `fixed inset-y-4 right-4` floats this off the right edge and escapes
+        the base panel's flex-centering (a `position: fixed` child ignores its
+        flex parent's `align-items`/`justify-content` entirely, so it's free to
+        position itself via its own inset properties). Insetting rather than
+        docking flush keeps the base panel's `rounded-3xl` + `glass-edge` rim
+        reading as one floating pane of glass, the same material as the other
+        dialogs, instead of a hard-cornered slab welded to the viewport.
+
+        `max-h-none` drops the base `max-h-[calc(100dvh-2rem)]` since the
+        insets already fix the height. The explicit axis-level `overflow-*`
+        utilities are what actually override the base's `overflow-x-hidden`
+        and `overflow-y-auto` — a bare `overflow-hidden` sits in a different
+        tailwind-merge group and would leave the base's `overflow-y-auto`
+        live, giving the panel a second scrollbar outside the list. `sm:p-0`
+        is needed for the same reason: `p-0` alone does not cancel the base's
+        responsive `sm:p-6`.
       */}
-      <DialogContent className="fixed inset-y-0 right-0 w-full max-w-md max-h-none grid-rows-[auto_auto_1fr] gap-0 overflow-hidden rounded-none border-y-0 border-r-0 p-0 data-[state=open]:animate-slide-in-right">
+      <DialogContent className="fixed inset-y-4 right-4 w-[calc(100%-2rem)] max-w-md max-h-none grid-rows-[auto_auto_1fr] gap-0 overflow-x-hidden overflow-y-hidden p-0 sm:p-0 data-[state=open]:animate-slide-in-right">
         <DialogHeader className="shrink-0 border-b border-border/70 p-4 pr-12">
           <DialogTitle className="text-base">Run history</DialogTitle>
           <DialogDescription className="text-xs">
