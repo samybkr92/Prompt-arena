@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Check, Eye, EyeOff, Sparkles, X } from 'lucide-react';
+import { Check, ExternalLink, Eye, EyeOff, Sparkles, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -24,14 +24,72 @@ import {
   type ProviderKey,
 } from '@/types';
 
-const CONSOLE_URL: Record<ProviderKey, string> = {
-  openai: 'https://platform.openai.com/api-keys',
-  anthropic: 'https://console.anthropic.com/settings/keys',
-  google: 'https://aistudio.google.com/app/apikey',
-  groq: 'https://console.groq.com/keys',
+/**
+ * What each pane actually costs, and how to get it running.
+ *
+ * The four providers differ in ways that matter before anyone pastes a key —
+ * two are free on their own, one is free only through an open-weights model,
+ * and one cannot be free at all. Showing all of that at once was noise, so
+ * each tab now states only its own situation.
+ */
+type Cost = 'free' | 'free-via' | 'paid';
+
+const PROVIDER_INFO: Record<
+  ProviderKey,
+  {
+    cost: Cost;
+    badge: string;
+    summary: string;
+    howTo: string;
+    consoleUrl: string;
+    consoleLabel: string;
+  }
+> = {
+  openai: {
+    cost: 'free-via',
+    badge: 'Free via OpenRouter',
+    summary:
+      'OpenAI has no free tier — a key from their own console requires billing before the first token.',
+    howTo:
+      'Use the OpenRouter key above instead. This pane then runs gpt-oss-20b, a real OpenAI open-weights model, at no cost.',
+    consoleUrl: 'https://platform.openai.com/api-keys',
+    consoleLabel: 'OpenAI console (paid)',
+  },
+  anthropic: {
+    cost: 'paid',
+    badge: 'No free tier exists',
+    summary:
+      'Anthropic has no free tier and publishes no open model. Of the 17 free models on OpenRouter, none are Claude — this is the one pane that cannot be free.',
+    howTo:
+      'Either add OpenRouter credits to run real Claude Haiku 4.5, or pick "All four free" above to run a free open model here instead — shown as a substitute, never labelled as Claude.',
+    consoleUrl: 'https://console.anthropic.com/settings/keys',
+    consoleLabel: 'Anthropic console (paid)',
+  },
+  google: {
+    cost: 'free',
+    badge: 'Free',
+    summary:
+      'Google AI Studio issues a genuinely free key with a daily quota. No card, no OpenRouter needed.',
+    howTo: 'Create a key at AI Studio and paste it below — this pane is free to run.',
+    consoleUrl: 'https://aistudio.google.com/app/apikey',
+    consoleLabel: 'Get a free key',
+  },
+  groq: {
+    cost: 'free',
+    badge: 'Free',
+    summary:
+      "Groq's free tier covers every model listed here, rate-limited but with no card required.",
+    howTo: 'Create a key at the Groq console and paste it below — this pane is free to run.',
+    consoleUrl: 'https://console.groq.com/keys',
+    consoleLabel: 'Get a free key',
+  },
 };
 
-const FREE_TIER: Partial<Record<ProviderKey, boolean>> = { google: true, groq: true };
+const BADGE_STYLE: Record<Cost, string> = {
+  free: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500',
+  'free-via': 'border-sky-500/30 bg-sky-500/10 text-sky-500',
+  paid: 'border-amber-500/30 bg-amber-500/10 text-amber-500',
+};
 
 // `min-w-0 flex-1` (not `w-full`) because every usage sits in a flex row next
 // to a fixed-width button. `width: 100%` still lets a text input's own
@@ -47,6 +105,7 @@ const inputClass = cn(
 function ProviderPanel({ provider }: { provider: ProviderKey }) {
   const { keys, endpoints, setKey, clearEndpoint } = useApiKeyStore();
   const meta = PROVIDERS[provider];
+  const info = PROVIDER_INFO[provider];
   const endpoint = endpoints[provider];
 
   const [keyDraft, setKeyDraft] = React.useState(keys[provider] ?? '');
@@ -65,19 +124,44 @@ function ProviderPanel({ provider }: { provider: ProviderKey }) {
   };
 
   return (
-    <div className="space-y-4 pt-3">
+    <div className="space-y-3 pt-3">
+      {/* Cost up front — the first thing anyone wants to know per provider. */}
+      <div className="flex min-w-0 items-center gap-2">
+        <span
+          className="size-2 shrink-0 rounded-full"
+          style={{ backgroundColor: `hsl(${meta.accent})` }}
+        />
+        <span className="text-[12px] font-semibold">{meta.label}</span>
+        <span className="truncate text-[11px] text-muted-foreground">{meta.vendor}</span>
+        <span
+          className={cn(
+            'ml-auto shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide',
+            BADGE_STYLE[info.cost],
+          )}
+        >
+          {info.badge}
+        </span>
+      </div>
+
+      <div className="space-y-1.5 rounded-lg border border-border bg-secondary/30 p-2.5">
+        <p className="text-[11px] leading-relaxed text-muted-foreground">{info.summary}</p>
+        <p className="text-[11px] leading-relaxed text-foreground/90">{info.howTo}</p>
+      </div>
+
       <div className="space-y-1.5">
-        <div className="flex items-baseline justify-between">
+        <div className="flex min-w-0 items-baseline justify-between gap-2">
           <label htmlFor={`key-${provider}`} className="text-[11px] font-medium">
-            {meta.vendor} API key
+            {meta.vendor} key
+            <span className="ml-1 font-normal text-muted-foreground">(optional)</span>
           </label>
           <a
-            href={CONSOLE_URL[provider]}
+            href={info.consoleUrl}
             target="_blank"
             rel="noreferrer noopener"
-            className="text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
+            className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
           >
-            Get a key{FREE_TIER[provider] ? ' — free tier' : ''}
+            {info.consoleLabel}
+            <ExternalLink className="size-2.5" />
           </a>
         </div>
 
@@ -115,8 +199,8 @@ function ProviderPanel({ provider }: { provider: ProviderKey }) {
       {endpoint && (
         <div className="flex min-w-0 items-center gap-1.5 rounded-lg border border-border bg-secondary/30 px-2.5 py-2 text-[11px]">
           <span className="min-w-0 flex-1 truncate text-muted-foreground">
-            Routed through <span className="text-foreground">{endpoint.baseUrl}</span> —{' '}
-            <span className="font-mono">{endpoint.model || '(default model)'}</span>
+            Running <span className="font-mono text-foreground">{endpoint.model}</span> via
+            OpenRouter
           </span>
           <button
             type="button"
@@ -147,9 +231,7 @@ function ProviderPanel({ provider }: { provider: ProviderKey }) {
  *
  * OpenAI and Anthropic are the only providers here with no free tier — either
  * one means adding billing before a single token streams. One OpenRouter key
- * (free to create, no card needed) can drive both slots instead: ChatGPT's
- * gets a genuinely free model, Claude's gets the real thing billed through
- * OpenRouter's pay-as-you-go credits rather than a second provider account.
+ * (free to create, no card needed) can drive both slots instead.
  */
 function QuickSetup({ onApplied }: { onApplied: () => void }) {
   const { setKey, setEndpoint } = useApiKeyStore();
@@ -183,13 +265,14 @@ function QuickSetup({ onApplied }: { onApplied: () => void }) {
   };
 
   return (
-    <div className="space-y-2 rounded-lg border border-border bg-secondary/30 p-3">
-      <div className="flex items-center gap-1.5">
-        <Sparkles className="size-3.5 text-foreground" />
-        <span className="text-[12px] font-semibold">One key for ChatGPT + Claude</span>
+    <div className="space-y-2.5 rounded-lg border border-border bg-secondary/30 p-3">
+      <div className="flex min-w-0 items-center gap-1.5">
+        <Sparkles className="size-3.5 shrink-0 text-foreground" />
+        <span className="text-[12px] font-semibold">Start here — one key, all four panes</span>
       </div>
+
       <p className="text-[11px] leading-relaxed text-muted-foreground">
-        Gemini and Groq have their own free tiers. OpenAI and Anthropic do not — paste one{' '}
+        Gemini and Groq are free on their own. ChatGPT and Claude are not — one{' '}
         <a
           href="https://openrouter.ai/keys"
           target="_blank"
@@ -198,7 +281,7 @@ function QuickSetup({ onApplied }: { onApplied: () => void }) {
         >
           OpenRouter key
         </a>{' '}
-        (free to create, no card) and both panes start working.
+        (free to create, no card) covers both.
       </p>
 
       <div className="space-y-1.5">
@@ -207,7 +290,7 @@ function QuickSetup({ onApplied }: { onApplied: () => void }) {
             {
               value: true,
               title: 'All four free',
-              body: 'ChatGPT runs a real free OpenAI model. Anthropic publishes no free model anywhere, so that pane runs a free open model instead — labelled, not passed off as Claude.',
+              body: 'ChatGPT runs a real free OpenAI model. Anthropic has no free model anywhere, so this pane runs a free open model instead — shown as a substitute, not as Claude.',
             },
             {
               value: false,
@@ -242,6 +325,7 @@ function QuickSetup({ onApplied }: { onApplied: () => void }) {
           </button>
         ))}
       </div>
+
       <div className="flex min-w-0 items-center gap-1.5">
         <input
           value={key}
