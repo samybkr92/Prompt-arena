@@ -168,20 +168,25 @@ function ProviderPanel({ provider }: { provider: ProviderKey }) {
   const info = PROVIDER_INFO[provider];
   const endpoint = endpoints[provider];
 
-  const [keyDraft, setKeyDraft] = React.useState(keys[provider] ?? '');
+  const stored = keys[provider] ?? '';
+  const [keyDraft, setKeyDraft] = React.useState(stored);
   const [revealed, setRevealed] = React.useState(false);
-  const [saved, setSaved] = React.useState(false);
 
-  React.useEffect(() => {
-    if (!saved) return;
-    const t = setTimeout(() => setSaved(false), 1600);
-    return () => clearTimeout(t);
-  }, [saved]);
+  /*
+    Keys save themselves, on every keystroke.
 
-  const save = () => {
-    setKey(provider, keyDraft);
-    setSaved(true);
-  };
+    There used to be a Save button, and a key typed but not saved was silently
+    thrown away — switching tabs inside this dialog unmounts the panel, so
+    entering a key and glancing at another provider lost it.
+
+    Writing straight through on change rather than debouncing is deliberate.
+    A debounce has to be flushed when the panel unmounts, and that flush needs
+    the latest value, which a cleanup closure does not have — refs synced in an
+    effect are still stale if the tab switch lands in the same tick as the
+    keystroke. Keys are a few dozen characters, so there is nothing to save by
+    batching, and this way persistence has no window in which it can lose.
+  */
+  const isSaved = keyDraft.trim().length > 0 && keyDraft === stored;
 
   return (
     <div className="space-y-3 pt-3">
@@ -230,7 +235,10 @@ function ProviderPanel({ provider }: { provider: ProviderKey }) {
             id={`key-${provider}`}
             type={revealed ? 'text' : 'password'}
             value={keyDraft}
-            onChange={(e) => setKeyDraft(e.target.value)}
+            onChange={(e) => {
+              setKeyDraft(e.target.value);
+              setKey(provider, e.target.value);
+            }}
             placeholder={`Paste your ${meta.vendor} key`}
             autoComplete="off"
             spellCheck={false}
@@ -247,9 +255,18 @@ function ProviderPanel({ provider }: { provider: ProviderKey }) {
           </Button>
         </div>
 
-        <p className="text-[11px] text-muted-foreground">
-          Blank falls back to <code className="font-mono">{PROVIDER_ENV_VAR[provider]}</code> on
-          the server.
+        <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+          {isSaved ? (
+            <>
+              <Check className="size-3 shrink-0 text-emerald-500" />
+              <span>Saved to this browser — you only enter it once.</span>
+            </>
+          ) : (
+            <span>
+              Blank falls back to{' '}
+              <code className="font-mono">{PROVIDER_ENV_VAR[provider]}</code> on the server.
+            </span>
+          )}
         </p>
       </div>
 
@@ -270,16 +287,6 @@ function ProviderPanel({ provider }: { provider: ProviderKey }) {
           </button>
         </div>
       )}
-
-      <Button size="sm" onClick={save} className="w-full">
-        {saved ? (
-          <>
-            <Check className="size-3.5" /> Saved
-          </>
-        ) : (
-          'Save'
-        )}
-      </Button>
     </div>
   );
 }
