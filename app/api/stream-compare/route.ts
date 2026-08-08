@@ -392,7 +392,7 @@ export async function POST(req: NextRequest) {
         });
 
       /*
-        Every remaining provider — DeepSeek, Perplexity, Mistral, Cohere, GLM —
+        Every remaining provider — DeepSeek, Perplexity, Mistral, Cohere, Groq —
         exposes an OpenAI-compatible chat-completions endpoint, so they need no
         client of their own. Only the host differs, which the registry supplies.
       */

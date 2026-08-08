@@ -40,11 +40,11 @@ response — nothing is estimated, and nothing is cached between runs.
 | **Gemini** | Google AI Studio | **free** | Free key, daily quota, no card |
 | **Mistral** | Mistral AI | **free tier** | Rate-limited, no card |
 | **Cohere** | Cohere | **free tier** | Trial keys, not for production |
-| **GLM** | Z.ai | **free tier** | Flash tier only, 1000 req/day — billed GLM models are not offered |
+| **Groq** | Groq | **free** | Open models on custom hardware — the fastest first token here |
 
 ### Running it for free
 
-Four of the eight hand out free keys with no card — Gemini, Mistral, Cohere and GLM. Get those
+Four of the eight hand out free keys with no card — Gemini, Mistral, Cohere and Groq. Get those
 from the links in each provider's tab and those panes work immediately.
 
 **ChatGPT gets a fifth free pane.** OpenAI charges for its own key but publishes open weights,
@@ -70,7 +70,7 @@ at once stays smooth instead of thrashing the reconciler.
 **Latency is measured server-side**, between sending the request and the first token arriving,
 so the comparison reflects the model rather than your wifi.
 
-**Six of the eight need no SDK.** DeepSeek, Perplexity, Mistral, Cohere and GLM all speak
+**Six of the eight need no SDK.** DeepSeek, Perplexity, Mistral, Cohere and Groq all speak
 OpenAI's chat-completions format, so the provider registry carries an `apiStyle` and a base URL
 and one client covers them. Only Anthropic and Google ship bespoke clients.
 
@@ -105,7 +105,7 @@ Keys can come from either side:
 | Google AI Studio | `GEMINI_API_KEY` |
 | Mistral | `MISTRAL_API_KEY` |
 | Cohere | `COHERE_API_KEY` |
-| Z.ai | `ZAI_API_KEY` |
+| Groq | `GROQ_API_KEY` |
 
 ---
 

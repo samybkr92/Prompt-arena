@@ -5,7 +5,7 @@ import { siteUrl } from '@/lib/site';
 import './globals.css';
 
 const description =
-  'Run one prompt against ChatGPT, Claude, DeepSeek, Perplexity, Gemini, Mistral, Cohere and GLM at once. Stream every answer side by side with live latency, token and cost telemetry.';
+  'Run one prompt against ChatGPT, Claude, DeepSeek, Perplexity, Gemini, Mistral, Cohere and Groq at once. Stream every answer side by side with live latency, token and cost telemetry.';
 
 export const metadata: Metadata = {
   // Makes every relative `alternates`/`openGraph` URL resolve absolutely.
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     'Perplexity',
     'Mistral',
     'Cohere',
-    'GLM',
+    'Groq',
     'prompt engineering',
     'model benchmark',
     'token cost',

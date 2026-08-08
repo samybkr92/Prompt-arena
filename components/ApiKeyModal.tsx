@@ -69,10 +69,10 @@ const PROVIDER_INFO: Record<ProviderKey, { cost: Cost; badge: string; note: stri
     badge: 'Free tier',
     note: 'Cohere trial keys are free and rate-limited — fine for comparing here, not for production traffic.',
   },
-  zai: {
+  groq: {
     cost: 'free',
-    badge: 'Free tier',
-    note: 'Z.ai bills the larger GLM models, so this pane only offers the free Flash tier — 1000 requests a day, no card. Nothing here can charge your balance.',
+    badge: 'Free',
+    note: 'Groq serves open models on its own hardware — free, no card, and by a wide margin the fastest first token here. Rate-limited per minute rather than billed.',
   },
 };
 

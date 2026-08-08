@@ -33,11 +33,11 @@ export const MODEL_PRICING: Record<string, { input: number; output: number }> = 
   'command-a-03-2025': { input: 2.5, output: 10 },
   'command-r-plus-08-2024': { input: 2.5, output: 10 },
   'command-r7b-12-2024': { input: 0.0375, output: 0.15 },
-  'glm-5.2': { input: 1.4, output: 4.4 },
-  'glm-4.6': { input: 0.6, output: 2.2 },
-  'glm-4.5-air': { input: 0.2, output: 1.1 },
-  'glm-4.7-flash': { input: 0, output: 0 },
-  'glm-4.5-flash': { input: 0, output: 0 },
+  // Groq's free tier — listed at zero so the cost column reads 0, not "—".
+  'openai/gpt-oss-120b': { input: 0, output: 0 },
+  'llama-3.3-70b-versatile': { input: 0, output: 0 },
+  'llama-3.1-8b-instant': { input: 0, output: 0 },
+  'groq/compound': { input: 0, output: 0 },
 };
 
 /** Estimated USD cost of a single model response. */
@@ -120,5 +120,5 @@ export const PROVIDER_ENV_VAR: Record<ProviderKey, string> = {
   google: 'GEMINI_API_KEY',
   mistral: 'MISTRAL_API_KEY',
   cohere: 'COHERE_API_KEY',
-  zai: 'ZAI_API_KEY',
+  groq: 'GROQ_API_KEY',
 };

@@ -10,7 +10,7 @@ export type ProviderKey =
   | 'google'
   | 'mistral'
   | 'cohere'
-  | 'zai';
+  | 'groq';
 
 export const PROVIDER_KEYS: ProviderKey[] = [
   'openai',
@@ -20,7 +20,7 @@ export const PROVIDER_KEYS: ProviderKey[] = [
   'google',
   'mistral',
   'cohere',
-  'zai',
+  'groq',
 ];
 
 /**
@@ -278,30 +278,30 @@ export const PROVIDERS: Record<ProviderKey, ProviderMeta> = {
     vendorPrefix: 'cohere/',
     consoleUrl: 'https://dashboard.cohere.com/api-keys',
   },
-  zai: {
-    key: 'zai',
-    label: 'GLM',
-    vendor: 'Z.ai',
-    // `glm-4-flash` is BigModel's (China) name and 404s here; Z.ai's free
-    // models are the Flash tier. Defaulting to a paid one bills the user for
-    // what the UI calls a free pane.
+  groq: {
+    key: 'groq',
+    label: 'Groq',
+    vendor: 'Groq',
+    // Groq runs open models on its own inference hardware, so the whole
+    // catalogue is free-tier and unusually fast — nothing here can bill.
     models: [
-      { id: 'glm-4.7-flash', label: 'GLM-4.7 Flash', free: true },
-      { id: 'glm-4.5-flash', label: 'GLM-4.5 Flash', free: true },
+      { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B', free: true },
+      { id: 'llama-3.3-70b-versatile', label: 'Llama 3.3 70B', free: true },
+      { id: 'llama-3.1-8b-instant', label: 'Llama 3.1 8B', free: true },
+      { id: 'groq/compound', label: 'Compound', free: true },
     ],
-    defaultModel: 'glm-4.5-flash',
-    storageKey: 'zai_key',
-    baseUrlKey: 'zai_base_url',
-    customModelKey: 'zai_custom_model',
-    accent: '291 70% 64%',
+    defaultModel: 'openai/gpt-oss-120b',
+    storageKey: 'groq_key',
+    baseUrlKey: 'groq_base_url',
+    customModelKey: 'groq_custom_model',
+    accent: '0 84% 60%',
     apiStyle: 'openai',
-    nativeBaseUrl: 'https://api.z.ai/api/paas/v4',
+    nativeBaseUrl: 'https://api.groq.com/openai/v1',
     cost: 'free-tier',
-    vendorPrefix: 'z-ai/',
-    consoleUrl: 'https://z.ai/manage-apikey/apikey-list',
-    // Only the Flash tier is free on Z.ai; GLM-4.6 and 5.2 bill a balance most
-    // people setting this up do not have, which reads as the pane being broken.
-    freeModelFilter: 'flash',
+    vendorPrefix: 'groq/',
+    consoleUrl: 'https://console.groq.com/keys',
+    // Groq reports usage on the stream, under its own `x_groq` envelope.
+    streamUsage: true,
   },
 };
 
