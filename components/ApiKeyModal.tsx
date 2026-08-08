@@ -16,8 +16,7 @@ import { useApiKeyStore } from '@/hooks/useApiKeyStore';
 import { PROVIDER_ENV_VAR } from '@/lib/telemetry';
 import { cn } from '@/lib/utils';
 import {
-  OPENROUTER_BASE_URL,
-  OPENROUTER_OPENAI_MODEL,
+  FREE_OPENAI_ROUTE,
   PROVIDER_KEYS,
   PROVIDERS,
   type ProviderKey,
@@ -37,7 +36,7 @@ const PROVIDER_INFO: Record<ProviderKey, { cost: Cost; badge: string; note: stri
   openai: {
     cost: 'free-via',
     badge: 'Free option',
-    note: "OpenAI's own key requires billing. It is the only provider here that also publishes open weights, so there is a free route below.",
+    note: "OpenAI's own key requires billing. It is the only provider here that also publishes open weights, so a free route exists below.",
   },
   anthropic: {
     cost: 'paid',
@@ -124,11 +123,13 @@ function useServerKeys(): ProviderKey[] {
 /**
  * ChatGPT's free route, and only ChatGPT's.
  *
- * Writes the OpenRouter key into the OpenAI slot and points that pane at a
- * free OpenAI model. Nothing else in the dialog is touched.
+ * Points this pane at a real OpenAI model hosted by Groq. When a Groq key is
+ * already saved it is reused on one click — the same key already works for
+ * both panes, so asking for it twice would be busywork.
  */
-function OpenRouterOption({ onApplied }: { onApplied: (key: string) => void }) {
-  const { setKey, setEndpoint } = useApiKeyStore();
+function FreeOpenAIRoute({ onApplied }: { onApplied: (key: string) => void }) {
+  const { keys, setKey, setEndpoint } = useApiKeyStore();
+  const existing = keys[FREE_OPENAI_ROUTE.borrowsKeyFrom] ?? '';
   const [draft, setDraft] = React.useState('');
   const [applied, setApplied] = React.useState(false);
 
@@ -138,13 +139,17 @@ function OpenRouterOption({ onApplied }: { onApplied: (key: string) => void }) {
     return () => clearTimeout(t);
   }, [applied]);
 
-  const apply = () => {
-    const trimmed = draft.trim();
-    if (!trimmed) return;
-    setKey('openai', trimmed);
-    setEndpoint('openai', { baseUrl: OPENROUTER_BASE_URL, model: OPENROUTER_OPENAI_MODEL });
+  const apply = (rawKey: string) => {
+    const key = rawKey.trim();
+    if (!key) return;
+    setKey(FREE_OPENAI_ROUTE.borrowsKeyFrom, key);
+    setKey('openai', key);
+    setEndpoint('openai', {
+      baseUrl: FREE_OPENAI_ROUTE.baseUrl,
+      model: FREE_OPENAI_ROUTE.model,
+    });
     setApplied(true);
-    onApplied(trimmed);
+    onApplied(key);
   };
 
   return (
@@ -154,38 +159,56 @@ function OpenRouterOption({ onApplied }: { onApplied: (key: string) => void }) {
         <span className="text-[11px] font-semibold">Run this pane free</span>
       </div>
       <p className="text-[11px] leading-relaxed text-muted-foreground">
-        Paste an{' '}
+        Runs <span className="font-mono text-foreground">gpt-oss-120b</span> — a real OpenAI
+        model — free on{' '}
         <a
-          href="https://openrouter.ai/keys"
+          href="https://console.groq.com/keys"
           target="_blank"
           rel="noreferrer noopener"
           className="underline underline-offset-2 hover:text-foreground"
         >
-          OpenRouter key
-        </a>{' '}
-        (free to create, no card) to run{' '}
-        <span className="font-mono text-foreground">gpt-oss-20b</span> — a real OpenAI model — at
-        no cost.
+          Groq
+        </a>
+        , the fastest host here. Not GPT-5, but far stronger than any free OpenAI model on an
+        aggregator.
       </p>
-      <div className="flex min-w-0 items-center gap-1.5">
-        <input
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder="Paste your OpenRouter key"
-          autoComplete="off"
-          spellCheck={false}
-          className={inputClass}
-        />
-        <Button size="sm" onClick={apply} disabled={!draft.trim()} className="shrink-0">
+
+      {existing ? (
+        <Button size="sm" onClick={() => apply(existing)} className="w-full">
           {applied ? (
             <>
               <Check className="size-3.5" /> Applied
             </>
           ) : (
-            'Use'
+            'Use my Groq key'
           )}
         </Button>
-      </div>
+      ) : (
+        <div className="flex min-w-0 items-center gap-1.5">
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="Paste your Groq key"
+            autoComplete="off"
+            spellCheck={false}
+            className={inputClass}
+          />
+          <Button
+            size="sm"
+            onClick={() => apply(draft)}
+            disabled={!draft.trim()}
+            className="shrink-0"
+          >
+            {applied ? (
+              <>
+                <Check className="size-3.5" /> Applied
+              </>
+            ) : (
+              'Use'
+            )}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -247,7 +270,7 @@ function ProviderPanel({ provider, onServer }: { provider: ProviderKey; onServer
 
       {/* Only OpenAI has a free route through an aggregator, so only OpenAI
           shows one. */}
-      {provider === 'openai' && <OpenRouterOption onApplied={setKeyDraft} />}
+      {provider === 'openai' && <FreeOpenAIRoute onApplied={setKeyDraft} />}
 
       <div className="space-y-1.5">
         <div className="flex min-w-0 items-baseline justify-between gap-2">
@@ -309,8 +332,7 @@ function ProviderPanel({ provider, onServer }: { provider: ProviderKey; onServer
       {endpoint && (
         <div className="flex min-w-0 items-center gap-1.5 rounded-lg border border-border bg-secondary/30 px-2.5 py-2 text-[11px]">
           <span className="min-w-0 flex-1 truncate text-muted-foreground">
-            Running <span className="font-mono text-foreground">{endpoint.model}</span> via
-            OpenRouter
+            Running <span className="font-mono text-foreground">{endpoint.model}</span>
           </span>
           <button
             type="button"

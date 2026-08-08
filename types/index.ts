@@ -108,18 +108,24 @@ export interface CustomEndpoint {
   model: string;
 }
 
-export const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
-
 /**
- * The one free OpenAI model on OpenRouter.
+ * The ChatGPT pane's free route: a real OpenAI model, hosted by Groq.
  *
- * Scoped to the ChatGPT pane on purpose. OpenAI is the only provider here that
- * both charges for its own key and publishes open weights, so it is the only
- * one an OpenRouter key can run for free. Routing any other pane through an
- * aggregator would just add a hop — and for the paid ones, a second place to
- * hold credit — so each of the others uses its own key.
+ * OpenAI charges for its own key, so this pane needs somewhere else to run an
+ * OpenAI model for nothing. OpenRouter's only free one is gpt-oss-20b, which
+ * is small and slow. Groq serves the 120B of the same family free on its own
+ * inference hardware — six times the parameters and the fastest first token
+ * of anything here — so the free route points there instead.
+ *
+ * Both are genuine OpenAI open-weights models; only the host differs, and the
+ * pane says so rather than implying it is GPT-5.
  */
-export const OPENROUTER_OPENAI_MODEL = 'openai/gpt-oss-20b:free';
+export const FREE_OPENAI_ROUTE = {
+  baseUrl: 'https://api.groq.com/openai/v1',
+  model: 'openai/gpt-oss-120b',
+  /** Whose key it needs — already in the registry, so it is reused, not re-asked. */
+  borrowsKeyFrom: 'groq' as const,
+};
 
 export const RETIRED_OPENROUTER_MODELS: Record<string, string> = {
   'openai/gpt-oss-120b:free': 'openai/gpt-oss-20b:free',
@@ -290,7 +296,10 @@ export const PROVIDERS: Record<ProviderKey, ProviderMeta> = {
       { id: 'llama-3.1-8b-instant', label: 'Llama 3.1 8B', free: true },
       { id: 'groq/compound', label: 'Compound', free: true },
     ],
-    defaultModel: 'openai/gpt-oss-120b',
+    // Not gpt-oss-120b: the ChatGPT pane's free route already runs that on
+    // Groq, and two panes streaming the same model on the same host compares
+    // nothing.
+    defaultModel: 'llama-3.3-70b-versatile',
     storageKey: 'groq_key',
     baseUrlKey: 'groq_base_url',
     customModelKey: 'groq_custom_model',

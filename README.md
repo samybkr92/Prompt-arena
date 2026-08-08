@@ -33,7 +33,7 @@ response — nothing is estimated, and nothing is cached between runs.
 
 | Model | Vendor | Its own key | Notes |
 |---|---|---|---|
-| **ChatGPT** | OpenAI | paid — *free route below* | Only vendor here that also publishes open weights |
+| **ChatGPT** | OpenAI | paid — *free route below* | Open weights, so a real OpenAI model runs free on Groq |
 | **Claude** | Anthropic | paid | No free tier and no open model, anywhere |
 | **DeepSeek** | DeepSeek | paid, ~$0.28/M in | Cheap enough that a dollar lasts |
 | **Perplexity** | Perplexity | paid | Answers from live web search |
@@ -48,9 +48,10 @@ Four of the eight hand out free keys with no card — Gemini, Mistral, Cohere an
 from the links in each provider's tab and those panes work immediately.
 
 **ChatGPT gets a fifth free pane.** OpenAI charges for its own key but publishes open weights,
-so a free [OpenRouter](https://openrouter.ai/keys) key runs `gpt-oss-20b` — a genuine OpenAI
-model — at no cost. That option lives inside the ChatGPT tab, because it applies to nothing
-else.
+so the ChatGPT tab offers a free route: `gpt-oss-120b`, a genuine OpenAI model, served free by
+Groq. OpenRouter's only free OpenAI model is the much smaller `gpt-oss-20b`, so Groq wins on
+both size and speed — and reuses the Groq key you already have, on one click. Not GPT-5, and
+the pane says so.
 
 **Claude, DeepSeek and Perplexity cost money, and no trick changes that.** There is no free
 Claude on any provider or aggregator. Rather than quietly swap in a lookalike and let you
