@@ -50,59 +50,32 @@ export interface CustomEndpoint {
 export const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
 
 /**
- * OpenAI and Anthropic are the only two providers here with no free tier of
- * their own — creating an account with either means adding billing before a
- * single token streams. One OpenRouter key removes that: it's a single signup
- * (a free key, no card required to create one) that can drive both slots.
+ * Models Quick Setup points the two paid panes at, both free.
  *
- * ChatGPT's slot gets a genuinely free OpenRouter model, so that pane costs
- * nothing. Claude has no free equivalent anywhere — OpenRouter included — so
- * its slot defaults to the real model, billed through OpenRouter's
- * pay-as-you-go credits instead of a separate Anthropic account.
+ * OpenAI and Anthropic are the only providers here with no free tier of their
+ * own, so both panes are dead without billing. One OpenRouter key (free to
+ * create, no card) fixes that.
  *
- * These are starting points, not guarantees: once the key is saved, the live
- * catalog (`/api/models`) fetches OpenRouter's actual list, so a renamed or
- * retired id here just falls back gracefully rather than breaking anything.
+ * OpenAI publishes open-weights models, so the ChatGPT pane runs a real OpenAI
+ * model. Anthropic publishes none and has no free tier anywhere, so that pane
+ * runs a free open model instead — surfaced in the UI as a substitution, never
+ * passed off as Claude.
+ *
+ * These are starting points, not guarantees: once a key is saved the live
+ * catalog (`/api/models`) fetches OpenRouter's actual list, so a renamed id
+ * here degrades gracefully rather than breaking anything.
  */
-export const OPENROUTER_QUICK_MODELS: Partial<Record<ProviderKey, { model: string; free: boolean }>> =
-  {
-    openai: { model: 'openai/gpt-oss-20b:free', free: true },
-    anthropic: { model: 'anthropic/claude-haiku-4.5', free: false },
-  };
-
-/**
- * Substitute models for running all four panes at zero cost.
- *
- * OpenAI publishes open-weights models, so the ChatGPT pane can run a real
- * OpenAI model for free. Anthropic publishes none and has no free API tier —
- * OpenRouter lists no free Claude, and neither does anywhere else — so that
- * pane genuinely cannot be free. The honest option is a strong open model in
- * its place, surfaced as a substitution rather than passed off as Claude.
- */
-export const OPENROUTER_FREE_MODELS: Partial<Record<ProviderKey, string>> = {
+export const OPENROUTER_QUICK_MODELS: Partial<Record<ProviderKey, string>> = {
   openai: 'openai/gpt-oss-20b:free',
   anthropic: 'nvidia/nemotron-3-ultra-550b-a55b:free',
 };
 
-/**
- * Retired OpenRouter slugs, mapped to their current replacement.
- *
- * Quick Setup writes its model id into localStorage, so a browser that ran it
- * before a slug was retired keeps sending the dead id forever and every run
- * fails with a 404 — changing the constant above alone would fix new users
- * and leave existing ones broken. These rewrites are applied when the store
- * loads, so a stale saved endpoint heals itself.
- *
- * `openai/gpt-oss-120b:free` lost its free variant (the paid `-120b` remains,
- * but a silent switch to a billed model is not something to do behind the
- * user's back — the free 20b keeps that pane genuinely free). Every
- * `claude-3.x` slug is gone from OpenRouter outright.
- */
 export const RETIRED_OPENROUTER_MODELS: Record<string, string> = {
   'openai/gpt-oss-120b:free': 'openai/gpt-oss-20b:free',
-  'anthropic/claude-3.5-sonnet': 'anthropic/claude-haiku-4.5',
-  'anthropic/claude-3.7-sonnet': 'anthropic/claude-haiku-4.5',
-  'anthropic/claude-3-5-sonnet': 'anthropic/claude-haiku-4.5',
+  'anthropic/claude-3.5-sonnet': 'nvidia/nemotron-3-ultra-550b-a55b:free',
+  'anthropic/claude-3.7-sonnet': 'nvidia/nemotron-3-ultra-550b-a55b:free',
+  'anthropic/claude-3-5-sonnet': 'nvidia/nemotron-3-ultra-550b-a55b:free',
+  'anthropic/claude-haiku-4.5': 'nvidia/nemotron-3-ultra-550b-a55b:free',
 };
 
 /**
