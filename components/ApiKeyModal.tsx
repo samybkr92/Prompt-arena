@@ -247,8 +247,12 @@ export function ApiKeyModal({ open, onOpenChange }: ApiKeyModalProps) {
           <TabsList className="grid w-full grid-cols-4">
             {PROVIDER_KEYS.map((provider) => (
               <TabsTrigger key={provider} value={provider}>
+                {/* `shrink-0` or this collapses to zero width: a flex item
+                    shrinks before its siblings overflow, and on a phone the
+                    label alone already exceeds the quarter-width tab, so the
+                    accent dot was the first thing sacrificed. */}
                 <span
-                  className="size-1.5 rounded-full"
+                  className="size-1.5 shrink-0 rounded-full"
                   style={{ backgroundColor: `hsl(${PROVIDERS[provider].accent})` }}
                 />
                 {PROVIDERS[provider].label}

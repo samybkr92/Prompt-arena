@@ -148,7 +148,7 @@ export default function LandingPage() {
                   className="glass-flat relative inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12px] font-medium"
                 >
                   <span
-                    className="size-1.5 rounded-full"
+                    className="size-1.5 shrink-0 rounded-full"
                     style={{ backgroundColor: `hsl(${meta.accent})` }}
                   />
                   {meta.label}

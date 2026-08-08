@@ -36,7 +36,10 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
         // truncating inside it. `truncate` (not a separate `whitespace-nowrap`)
         // is what actually turns that overflow into a clean ellipsis once the
         // item can shrink.
-        'inline-flex min-w-0 items-center justify-center gap-1.5 truncate rounded-md px-3 py-1 text-xs font-medium transition-all',
+        // Padding tightens on small screens: at four columns inside a phone
+        // width, `px-3` alone left too little room for the label and forced
+        // every sibling to compete for space.
+        'inline-flex min-w-0 items-center justify-center gap-1.5 truncate rounded-md px-1.5 py-1 text-xs font-medium transition-all sm:px-3',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
         'data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm',
         className,

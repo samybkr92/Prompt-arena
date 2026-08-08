@@ -173,7 +173,7 @@ export function ModelCard({
               />
             )}
             <span
-              className="relative inline-flex size-1.5 rounded-full"
+              className="relative inline-flex size-1.5 shrink-0 rounded-full"
               style={{
                 backgroundColor: `hsl(${meta.accent})`,
                 boxShadow: `0 0 10px hsl(${meta.accent} / 0.85)`,

@@ -148,7 +148,7 @@ function HistoryList({ onLoad, onClose }: { onLoad: (s: StoredSession) => void; 
                           className="inline-flex items-center gap-1 rounded bg-secondary/70 px-1.5 py-0.5 font-mono text-[9px] text-muted-foreground"
                         >
                           <span
-                            className="size-1 rounded-full"
+                            className="size-1 shrink-0 rounded-full"
                             style={{ backgroundColor: `hsl(${meta.accent})` }}
                           />
                           {formatDuration(response.durationMs)}
@@ -186,16 +186,13 @@ export function PromptHistoryDrawer({ open, onOpenChange, onLoad }: PromptHistor
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/*
-        `fixed inset-y-4 right-4` floats this off the right edge and escapes
-        the base panel's flex-centering (a `position: fixed` child ignores its
-        flex parent's `align-items`/`justify-content` entirely, so it's free to
-        position itself via its own inset properties). Insetting rather than
-        docking flush keeps the base panel's `rounded-3xl` + `glass-edge` rim
-        reading as one floating pane of glass, the same material as the other
-        dialogs, instead of a hard-cornered slab welded to the viewport.
+        Stays `relative` so it inherits the base shell's flex centering — the
+        same centred glass panel as the API-keys dialog on phone, tablet and
+        desktop alike, rather than a slab docked to one edge.
 
-        `max-h-none` drops the base `max-h-[calc(100dvh-2rem)]` since the
-        insets already fix the height. The explicit axis-level `overflow-*`
+        `h-[70dvh]` gives the list a definite height to scroll inside; without
+        it the panel would grow with its content and the `1fr` list row would
+        have nothing to size against. The explicit axis-level `overflow-*`
         utilities are what actually override the base's `overflow-x-hidden`
         and `overflow-y-auto` — a bare `overflow-hidden` sits in a different
         tailwind-merge group and would leave the base's `overflow-y-auto`
@@ -203,7 +200,7 @@ export function PromptHistoryDrawer({ open, onOpenChange, onLoad }: PromptHistor
         is needed for the same reason: `p-0` alone does not cancel the base's
         responsive `sm:p-6`.
       */}
-      <DialogContent className="fixed inset-y-4 right-4 w-[calc(100%-2rem)] max-w-md max-h-none grid-rows-[auto_auto_1fr] gap-0 overflow-x-hidden overflow-y-hidden p-0 sm:p-0 data-[state=open]:animate-slide-in-right">
+      <DialogContent className="h-[70dvh] max-w-md grid-rows-[auto_auto_1fr] gap-0 overflow-x-hidden overflow-y-hidden p-0 sm:p-0">
         <DialogHeader className="shrink-0 border-b border-border/70 p-4 pr-12">
           <DialogTitle className="text-base">Run history</DialogTitle>
           <DialogDescription className="text-xs">
