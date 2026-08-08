@@ -186,6 +186,18 @@ export async function GET(req: NextRequest) {
       models = await listOpenAICompatible(meta.nativeBaseUrl!, apiKey, controller.signal);
     }
 
+    /*
+      A pane routed through OpenRouter is there for the free route, so only
+      free models are offered. OpenRouter reports per-token pricing, making
+      "free" checkable rather than guessed — and picking a billed model on an
+      account with no credit fails before generating anything, which reads as
+      the pane being broken.
+    */
+    if (baseUrl.includes('openrouter.ai')) {
+      const free = models.filter((m) => m.free);
+      if (free.length > 0) models = free;
+    }
+
     // Providers whose free tier is a model family, not the account.
     if (meta.freeModelFilter) {
       const free = models.filter((m) =>

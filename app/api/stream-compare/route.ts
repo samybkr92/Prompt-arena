@@ -7,6 +7,17 @@ import { getPrisma, isDatabaseConfigured } from '@/lib/prisma';
 import { approximateTokens, deriveSessionTitle, PROVIDER_ENV_VAR } from '@/lib/telemetry';
 import { PROVIDER_KEYS, PROVIDERS, type ProviderKey, type StreamCompareRequest } from '@/types';
 
+/**
+ * Ceiling on generated tokens, applied to every provider.
+ *
+ * Without it an OpenAI-compatible endpoint assumes the model's whole context
+ * window is fair game, and OpenRouter reserves credit for that up front —
+ * a low-balance account is refused with "you requested up to 65536 tokens but
+ * can only afford N" before a single token is produced. Answers in a
+ * side-by-side comparison are short; this is far above what they need.
+ */
+const MAX_OUTPUT_TOKENS = 4096;
+
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -262,6 +273,7 @@ export async function POST(req: NextRequest) {
                 { role: 'user' as const, content: prompt },
               ],
               stream: true,
+              max_tokens: MAX_OUTPUT_TOKENS,
               ...(wantsUsage ? { stream_options: { include_usage: true as const } } : {}),
             },
             { signal: abortController.signal },
@@ -296,6 +308,7 @@ export async function POST(req: NextRequest) {
                 { role: 'user' as const, content: prompt },
               ],
               stream: true,
+              max_tokens: MAX_OUTPUT_TOKENS,
               stream_options: { include_usage: true },
             },
             { signal: abortController.signal },
