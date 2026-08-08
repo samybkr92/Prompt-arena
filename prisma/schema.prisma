@@ -32,7 +32,7 @@ model ModelResponse {
   id           String        @id @default(uuid())
   sessionId    String
   session      PromptSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  provider     String // 'openai' | 'anthropic' | 'google' | 'groq'
+  provider     String // see ProviderKey in types/index.ts
   modelName    String // 'gpt-4o' | 'claude-3-7-sonnet' | 'gemini-2.5-flash' | 'llama-3.3-70b'
   outputText   String
   ttftMs       Int? // Time to First Token (ms)

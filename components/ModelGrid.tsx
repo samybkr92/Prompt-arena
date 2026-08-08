@@ -34,7 +34,7 @@ export function ModelGrid({
 
   return (
     // Column count drives the CSS grid via a data attribute — see .arena-grid.
-    <div className="arena-grid min-h-0" data-count={Math.min(providers.length, 4)}>
+    <div className="arena-grid min-h-0" data-count={Math.min(providers.length, 8)}>
       {providers.map((provider) => (
         <ModelCard
           key={provider}

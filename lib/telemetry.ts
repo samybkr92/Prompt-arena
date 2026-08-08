@@ -19,8 +19,23 @@ export const MODEL_PRICING: Record<string, { input: number; output: number }> = 
   'gemini-2.5-flash': { input: 0.3, output: 2.5 },
   'gemini-2.5-pro': { input: 1.25, output: 10 },
   'gemini-2.5-flash-lite': { input: 0.1, output: 0.4 },
-  'llama-3.3-70b-versatile': { input: 0.59, output: 0.79 },
-  'llama-3.1-8b-instant': { input: 0.05, output: 0.08 },
+  // DeepSeek publishes cache-miss pricing; these are the standard rates.
+  'deepseek-chat': { input: 0.28, output: 0.42 },
+  'deepseek-reasoner': { input: 0.28, output: 0.42 },
+  // Perplexity bills per-token plus a per-request search fee not modelled here,
+  // so Sonar's real cost runs slightly above what this table reports.
+  sonar: { input: 1, output: 1 },
+  'sonar-pro': { input: 3, output: 15 },
+  'sonar-reasoning-pro': { input: 2, output: 8 },
+  'mistral-large-latest': { input: 2, output: 6 },
+  'mistral-small-latest': { input: 0.1, output: 0.3 },
+  'open-mistral-nemo': { input: 0.15, output: 0.15 },
+  'command-a-03-2025': { input: 2.5, output: 10 },
+  'command-r-plus-08-2024': { input: 2.5, output: 10 },
+  'command-r7b-12-2024': { input: 0.0375, output: 0.15 },
+  'glm-4.6': { input: 0.6, output: 2.2 },
+  'glm-4.5-air': { input: 0.2, output: 1.1 },
+  'glm-4-flash': { input: 0, output: 0 },
 };
 
 /** Estimated USD cost of a single model response. */
@@ -98,6 +113,10 @@ export function deriveSessionTitle(prompt: string): string {
 export const PROVIDER_ENV_VAR: Record<ProviderKey, string> = {
   openai: 'OPENAI_API_KEY',
   anthropic: 'ANTHROPIC_API_KEY',
+  deepseek: 'DEEPSEEK_API_KEY',
+  perplexity: 'PERPLEXITY_API_KEY',
   google: 'GEMINI_API_KEY',
-  groq: 'GROQ_API_KEY',
+  mistral: 'MISTRAL_API_KEY',
+  cohere: 'COHERE_API_KEY',
+  zai: 'ZAI_API_KEY',
 };

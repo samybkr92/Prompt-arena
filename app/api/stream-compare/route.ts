@@ -2,11 +2,10 @@ import { NextRequest } from 'next/server';
 import OpenAI from 'openai';
 import Anthropic from '@anthropic-ai/sdk';
 import { GoogleGenerativeAI } from '@google/generative-ai';
-import Groq from 'groq-sdk';
 
 import { getPrisma, isDatabaseConfigured } from '@/lib/prisma';
 import { approximateTokens, deriveSessionTitle, PROVIDER_ENV_VAR } from '@/lib/telemetry';
-import { PROVIDERS, type ProviderKey, type StreamCompareRequest } from '@/types';
+import { PROVIDER_KEYS, PROVIDERS, type ProviderKey, type StreamCompareRequest } from '@/types';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -53,7 +52,7 @@ export async function POST(req: NextRequest) {
     prompt,
     systemPrompt,
     temperature: rawTemperature = 0.7,
-    selectedProviders = ['openai', 'anthropic', 'google', 'groq'],
+    selectedProviders = [...PROVIDER_KEYS],
     selectedModels = {},
     customApiKeys = {},
     customEndpoints = {},
@@ -239,7 +238,7 @@ export async function POST(req: NextRequest) {
 
       /* ---------------- OpenAI-compatible (native + overrides) --------------- */
       /**
-       * Shared by the OpenAI and Groq SDKs and by every custom endpoint —
+       * Shared by the OpenAI SDK and by every OpenAI-compatible endpoint —
        * OpenRouter, Ollama, LM Studio, vLLM all speak this same wire format.
        */
       const streamOpenAICompatible = (provider: ProviderKey, baseURL?: string) =>
@@ -375,52 +374,26 @@ export async function POST(req: NextRequest) {
           );
         });
 
-      /* ------------------------------- 4. Groq ------------------------------ */
-      const streamGroq = () =>
-        runProvider('groq', async ({ model, apiKey, onFirstToken, onText, setUsage }) => {
-          const groq = new Groq({ apiKey });
-          const res = await groq.chat.completions.create(
-            {
-              model,
-              temperature,
-              messages: [
-                ...(system ? [{ role: 'system' as const, content: system }] : []),
-                { role: 'user' as const, content: prompt },
-              ],
-              stream: true,
-            },
-            { signal: abortController.signal },
-          );
-
-          for await (const chunk of res) {
-            if (abortController.signal.aborted) break;
-            // Groq reports usage on the terminal chunk under `x_groq`.
-            const usage =
-              (chunk as { x_groq?: { usage?: Record<string, number> } }).x_groq?.usage ??
-              (chunk as { usage?: Record<string, number> }).usage;
-            if (usage) setUsage(usage.prompt_tokens ?? 0, usage.completion_tokens ?? 0);
-
-            const text = chunk.choices[0]?.delta?.content;
-            if (text) {
-              onFirstToken();
-              onText(text);
-            }
-          }
-        });
-
-      const native: Record<ProviderKey, () => Promise<void>> = {
-        openai: streamOpenAI,
-        anthropic: streamAnthropic,
-        google: streamGoogle,
-        groq: streamGroq,
-      };
-
+      /*
+        Every remaining provider — DeepSeek, Perplexity, Mistral, Cohere, GLM —
+        exposes an OpenAI-compatible chat-completions endpoint, so they need no
+        client of their own. Only the host differs, which the registry supplies.
+      */
       const tasks = providers.map((provider) => {
         const endpoint = endpointFor(provider);
-        // An override wins over the native SDK for that pane.
-        return endpoint
-          ? streamOpenAICompatible(provider, endpoint.baseUrl.trim())
-          : native[provider]();
+        // An override wins over the provider's own API for that pane.
+        if (endpoint) return streamOpenAICompatible(provider, endpoint.baseUrl.trim());
+
+        switch (PROVIDERS[provider].apiStyle) {
+          case 'anthropic':
+            return streamAnthropic();
+          case 'google':
+            return streamGoogle();
+          default:
+            return provider === 'openai'
+              ? streamOpenAI()
+              : streamOpenAICompatible(provider, PROVIDERS[provider].nativeBaseUrl!);
+        }
       });
 
       await Promise.allSettled(tasks);

@@ -54,7 +54,6 @@ export function PromptDock({
   return (
     // Sticky so the composer stays reachable while a phone scrolls the panes.
     <div className="safe-b safe-x sticky bottom-0 z-20 shrink-0 pt-2">
-      {/* Same material as the four panes, minus the hover lift. */}
       {/* Keeps the blurred `.glass`, unlike the model panes. The dock is
           pinned over content that scrolls beneath it, so the blur is doing
           separation work here rather than decoration. */}

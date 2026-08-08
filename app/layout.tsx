@@ -5,13 +5,13 @@ import { siteUrl } from '@/lib/site';
 import './globals.css';
 
 const description =
-  'Run one prompt against ChatGPT, Claude, Gemini and Groq at once. Stream every answer side by side with live latency, token and cost telemetry.';
+  'Run one prompt against ChatGPT, Claude, DeepSeek, Perplexity, Gemini, Mistral, Cohere and GLM at once. Stream every answer side by side with live latency, token and cost telemetry.';
 
 export const metadata: Metadata = {
   // Makes every relative `alternates`/`openGraph` URL resolve absolutely.
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'PromptArena — Compare ChatGPT, Claude, Gemini and Groq',
+    default: 'PromptArena — Compare ChatGPT, Claude, DeepSeek, Gemini and more',
     template: '%s · PromptArena',
   },
   description,
@@ -20,7 +20,11 @@ export const metadata: Metadata = {
     'LLM comparison',
     'ChatGPT vs Claude',
     'Gemini',
-    'Groq',
+    'DeepSeek',
+    'Perplexity',
+    'Mistral',
+    'Cohere',
+    'GLM',
     'prompt engineering',
     'model benchmark',
     'token cost',
@@ -28,13 +32,13 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     siteName: 'PromptArena',
-    title: 'PromptArena — Compare ChatGPT, Claude, Gemini and Groq',
+    title: 'PromptArena — Compare ChatGPT, Claude, DeepSeek, Gemini and more',
     description,
     url: '/',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'PromptArena — Compare ChatGPT, Claude, Gemini and Groq',
+    title: 'PromptArena — Compare ChatGPT, Claude, DeepSeek, Gemini and more',
     description,
   },
   robots: { index: true, follow: true },

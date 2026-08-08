@@ -504,8 +504,26 @@
 @media (min-width: 768px) {
   .arena-grid[data-count='2'],
   .arena-grid[data-count='3'],
-  .arena-grid[data-count='4'] {
+  .arena-grid[data-count='4'],
+  .arena-grid[data-count='5'],
+  .arena-grid[data-count='6'],
+  .arena-grid[data-count='7'],
+  .arena-grid[data-count='8'] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Past four panes two columns would stack them far off-screen, so wider
+   viewports take a third and fourth column instead of scrolling. */
+@media (min-width: 1024px) {
+  .arena-grid[data-count='5'],
+  .arena-grid[data-count='6'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .arena-grid[data-count='7'],
+  .arena-grid[data-count='8'] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 

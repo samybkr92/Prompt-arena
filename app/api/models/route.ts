@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { PROVIDER_ENV_VAR } from '@/lib/telemetry';
 import {
+  PROVIDER_KEYS,
   PROVIDERS,
   type ModelListResponse,
   type ModelOption,
@@ -33,7 +34,7 @@ const prettify = (id: string) =>
     .replace(/\bGpt\b/g, 'GPT')
     .replace(/\bOss\b/g, 'OSS');
 
-/** OpenAI-compatible `GET {base}/models` — OpenAI, Groq, OpenRouter, Ollama… */
+/** OpenAI-compatible `GET {base}/models` — most providers here, plus OpenRouter and Ollama. */
 async function listOpenAICompatible(
   baseUrl: string,
   apiKey: string,
@@ -107,12 +108,9 @@ async function listGoogle(apiKey: string, signal: AbortSignal): Promise<ModelOpt
  * offer Qwen, Gemini and GPT alongside Claude. Each pane exists to represent
  * one vendor, so the list is narrowed to that vendor's namespace.
  */
-const VENDOR_PREFIX: Record<ProviderKey, string> = {
-  openai: 'openai/',
-  anthropic: 'anthropic/',
-  google: 'google/',
-  groq: 'groq/',
-};
+const VENDOR_PREFIX: Record<ProviderKey, string> = Object.fromEntries(
+  PROVIDER_KEYS.map((p) => [p, PROVIDERS[p].vendorPrefix]),
+) as Record<ProviderKey, string>;
 
 /**
  * Keeps only the pane's own vendor, plus whatever it is currently set to run.
@@ -183,9 +181,9 @@ export async function GET(req: NextRequest) {
     } else if (provider === 'google') {
       models = await listGoogle(apiKey, controller.signal);
     } else {
-      const nativeBase =
-        provider === 'groq' ? 'https://api.groq.com/openai/v1' : 'https://api.openai.com/v1';
-      models = await listOpenAICompatible(nativeBase, apiKey, controller.signal);
+      // Every remaining provider speaks OpenAI's wire format; only the host
+      // differs, so one client covers all of them.
+      models = await listOpenAICompatible(meta.nativeBaseUrl!, apiKey, controller.signal);
     }
 
     if (models.length === 0) return NextResponse.json(fallback);

@@ -16,9 +16,9 @@ import { ThemeSwitcher } from '@/components/ThemeSwitcher';
 import { PROVIDER_KEYS, PROVIDERS } from '@/types';
 
 export const metadata: Metadata = {
-  title: 'PromptArena — Compare ChatGPT, Claude, Gemini and Groq side by side',
+  title: 'PromptArena — Compare ChatGPT, Claude, DeepSeek, Gemini and more side by side',
   description:
-    'Run one prompt against four frontier models at once. Watch every answer stream in parallel with live time-to-first-token, throughput, token counts and cost. Bring your own keys — nothing is stored on our servers.',
+    'Run one prompt against eight frontier models at once. Watch every answer stream in parallel with live time-to-first-token, throughput, token counts and cost. Bring your own keys — nothing is stored on our servers.',
   alternates: { canonical: '/' },
 };
 
@@ -28,13 +28,13 @@ export const metadata: Metadata = {
 const FEATURES = [
   {
     icon: Columns3,
-    title: 'Four models, one prompt',
+    title: 'Eight models, one prompt',
     body: 'The same prompt, system message and temperature go to every provider simultaneously. No tab-switching, no copy-paste, no drift between runs.',
   },
   {
     icon: Zap,
     title: 'Real streaming, not polling',
-    body: 'A single Server-Sent Events connection multiplexes all four responses. Tokens appear as they are generated, exactly as each provider emits them.',
+    body: 'A single Server-Sent Events connection multiplexes every response. Tokens appear as they are generated, exactly as each provider emits them.',
   },
   {
     icon: Clock,
@@ -62,7 +62,7 @@ const STEPS = [
   {
     n: '01',
     title: 'Add your keys',
-    body: 'Paste a key per provider. They are written to your browser’s localStorage and sent only with your own requests.',
+    body: 'Paste a key per provider — four of the eight are free. They are written to your browser’s localStorage and sent only with your own requests.',
   },
   {
     n: '02',
@@ -72,7 +72,7 @@ const STEPS = [
   {
     n: '03',
     title: 'Compare and keep',
-    body: 'Watch all four stream in parallel, then copy, download, or reload any past run from history.',
+    body: 'Watch them all stream in parallel, then copy, download, or reload any past run from history.',
   },
 ];
 
@@ -113,16 +113,16 @@ export default function LandingPage() {
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex size-1.5 rounded-full bg-emerald-400" />
             </span>
-            Four providers, streamed in parallel
+            Eight providers, streamed in parallel
           </span>
 
           <h1 className="max-w-3xl text-balance text-4xl font-semibold leading-[1.08] tracking-[-0.03em] sm:text-6xl">
-            Four models. <span className="brand-gradient">One prompt.</span>
+            Eight models. <span className="brand-gradient">One prompt.</span>
           </h1>
 
           <p className="mt-6 max-w-xl text-pretty text-[15px] leading-relaxed text-muted-foreground">
-            Send the same prompt to ChatGPT, Claude, Gemini and Groq at once and watch them stream
-            side by side — with the latency, token counts and cost of each.
+            Send one prompt to ChatGPT, Claude, DeepSeek, Gemini, Mistral and more at once and
+            watch them stream side by side — with the latency, token counts and cost of each.
           </p>
 
           <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row">

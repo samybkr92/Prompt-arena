@@ -31,45 +31,64 @@ import {
  * and one cannot be free at all. Showing all of that at once was noise, so
  * each tab now states only its own situation.
  */
-type Cost = 'free' | 'free-via';
+type Cost = 'free' | 'free-via' | 'paid';
 
-const PROVIDER_INFO: Record<
-  ProviderKey,
-  { cost: Cost; badge: string; note: string; consoleUrl: string; consoleLabel: string }
-> = {
+/**
+ * Per-provider answer to: is this key free, and if not, does OpenRouter help?
+ *
+ * The eight split three ways. Four issue free keys directly. OpenAI does not,
+ * but publishes open weights, so OpenRouter can run a real OpenAI model for
+ * nothing. Claude, DeepSeek and Perplexity have no free option anywhere —
+ * OpenRouter included — so they are labelled as costing money rather than
+ * being quietly swapped for something else.
+ */
+const PROVIDER_INFO: Record<ProviderKey, { cost: Cost; badge: string; note: string }> = {
   openai: {
     cost: 'free-via',
-    badge: 'Free',
-    note: 'OpenAI charges for its own key. With an OpenRouter key this pane runs gpt-oss-20b, a real OpenAI model, free.',
-    consoleUrl: 'https://platform.openai.com/api-keys',
-    consoleLabel: 'OpenAI console',
+    badge: 'Free via OpenRouter',
+    note: "OpenAI's own key needs billing. With an OpenRouter key this pane runs gpt-oss-20b — a real OpenAI model — for free.",
   },
   anthropic: {
-    cost: 'free-via',
-    badge: 'Free substitute',
-    note: 'Anthropic has no free model anywhere, so this pane runs a free open model instead — not Claude. Add your own key to run real Claude.',
-    consoleUrl: 'https://console.anthropic.com/settings/keys',
-    consoleLabel: 'Anthropic console',
+    cost: 'paid',
+    badge: 'Paid only',
+    note: 'Anthropic has no free tier and publishes no free model, on OpenRouter or anywhere else. Runs Claude Haiku 4.5, the cheapest current Claude.',
+  },
+  deepseek: {
+    cost: 'paid',
+    badge: 'Paid — very cheap',
+    note: 'No free tier, but among the cheapest models anywhere at about $0.28 per million input tokens. A dollar of credit goes a long way.',
+  },
+  perplexity: {
+    cost: 'paid',
+    badge: 'Paid only',
+    note: 'No free API tier; Pro subscribers get a monthly API credit. Sonar answers from live web search, so it also bills a per-request search fee.',
   },
   google: {
     cost: 'free',
     badge: 'Free',
-    note: 'Google AI Studio gives a free key with a daily quota. No card needed.',
-    consoleUrl: 'https://aistudio.google.com/app/apikey',
-    consoleLabel: 'Get a free key',
+    note: 'Google AI Studio issues a genuinely free key with a daily quota. No card needed.',
   },
-  groq: {
+  mistral: {
     cost: 'free',
-    badge: 'Free',
-    note: "Groq's free tier covers every model here. No card needed.",
-    consoleUrl: 'https://console.groq.com/keys',
-    consoleLabel: 'Get a free key',
+    badge: 'Free tier',
+    note: "Mistral's free experiment tier covers the API with rate limits. No card needed to start.",
+  },
+  cohere: {
+    cost: 'free',
+    badge: 'Free tier',
+    note: 'Cohere trial keys are free and rate-limited — fine for comparing here, not for production traffic.',
+  },
+  zai: {
+    cost: 'free',
+    badge: 'Free tier',
+    note: 'Z.ai bills the larger GLM models, but GLM-4 Flash is free — this pane defaults to it.',
   },
 };
 
 const BADGE_STYLE: Record<Cost, string> = {
   free: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500',
   'free-via': 'border-sky-500/30 bg-sky-500/10 text-sky-500',
+  paid: 'border-amber-500/30 bg-amber-500/10 text-amber-500',
 };
 
 // `min-w-0 flex-1` (not `w-full`) because every usage sits in a flex row next
@@ -133,12 +152,12 @@ function ProviderPanel({ provider }: { provider: ProviderKey }) {
             <span className="ml-1 font-normal text-muted-foreground">(optional)</span>
           </label>
           <a
-            href={info.consoleUrl}
+            href={meta.consoleUrl}
             target="_blank"
             rel="noreferrer noopener"
             className="inline-flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
           >
-            {info.consoleLabel}
+            {meta.cost === 'paid' ? 'Get a key' : 'Get a free key'}
             <ExternalLink className="size-2.5" />
           </a>
         </div>
@@ -242,11 +261,12 @@ function QuickSetup({ onApplied }: { onApplied: () => void }) {
     <div className="space-y-2.5 rounded-lg border border-border bg-secondary/30 p-3">
       <div className="flex min-w-0 items-center gap-1.5">
         <Sparkles className="size-3.5 shrink-0 text-foreground" />
-        <span className="text-[12px] font-semibold">Run all four for free</span>
+        <span className="text-[12px] font-semibold">One key for the four paid panes</span>
       </div>
 
       <p className="text-[11px] leading-relaxed text-muted-foreground">
-        Gemini and Groq are free with their own keys. For ChatGPT and Claude, paste one{' '}
+        Gemini, Mistral, Cohere and GLM issue free keys directly — grab those in their tabs.
+        ChatGPT, Claude, DeepSeek and Perplexity have no free key, so one{' '}
         <a
           href="https://openrouter.ai/keys"
           target="_blank"
@@ -255,7 +275,7 @@ function QuickSetup({ onApplied }: { onApplied: () => void }) {
         >
           OpenRouter key
         </a>{' '}
-        — free to create, no card.
+        covers all four. ChatGPT runs free on it; the other three bill credits.
       </p>
 
       <div className="flex min-w-0 items-center gap-1.5">
@@ -305,7 +325,7 @@ export function ApiKeyModal({ open, onOpenChange }: ApiKeyModalProps) {
         <QuickSetup onApplied={() => setRefreshToken((n) => n + 1)} />
 
         <Tabs defaultValue="openai">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid h-auto w-full grid-cols-4 gap-0.5">
             {PROVIDER_KEYS.map((provider) => (
               <TabsTrigger key={provider} value={provider}>
                 {/* `shrink-0` or this collapses to zero width: a flex item

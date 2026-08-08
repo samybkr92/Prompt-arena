@@ -2,9 +2,44 @@
  * Shared contracts between the SSE engine (server) and the arena UI (client).
  */
 
-export type ProviderKey = 'openai' | 'anthropic' | 'google' | 'groq';
+export type ProviderKey =
+  | 'openai'
+  | 'anthropic'
+  | 'deepseek'
+  | 'perplexity'
+  | 'google'
+  | 'mistral'
+  | 'cohere'
+  | 'zai';
 
-export const PROVIDER_KEYS: ProviderKey[] = ['openai', 'anthropic', 'google', 'groq'];
+export const PROVIDER_KEYS: ProviderKey[] = [
+  'openai',
+  'anthropic',
+  'deepseek',
+  'perplexity',
+  'google',
+  'mistral',
+  'cohere',
+  'zai',
+];
+
+/**
+ * Which wire protocol a provider speaks.
+ *
+ * Six of the eight expose an OpenAI-compatible chat-completions endpoint, so
+ * they need no bespoke client at all — only a base URL. Anthropic and Google
+ * ship their own request/response shapes and keep their native SDKs.
+ */
+export type ApiStyle = 'openai' | 'anthropic' | 'google';
+
+/** How a provider's own key is billed, before any OpenRouter routing. */
+export type CostTier =
+  /** Free key, no card. */
+  | 'free'
+  /** Free tier exists but is rate-limited or trial-grade. */
+  | 'free-tier'
+  /** No free tier — the key requires billing. */
+  | 'paid';
 
 export interface ModelOption {
   /** Exact model id sent to the provider SDK. */
@@ -31,6 +66,16 @@ export interface ProviderMeta {
   customModelKey: string;
   /** Base hue used for the card accent, as raw HSL channels. */
   accent: string;
+  /** Wire protocol, which decides how the stream route talks to it. */
+  apiStyle: ApiStyle;
+  /** Base URL for `apiStyle: 'openai'` providers. Unused by the other two. */
+  nativeBaseUrl?: string;
+  /** What this provider's own key costs. */
+  cost: CostTier;
+  /** Vendor namespace on an aggregator such as OpenRouter. */
+  vendorPrefix: string;
+  /** Where to create a key. */
+  consoleUrl: string;
 }
 
 /**
@@ -50,32 +95,40 @@ export interface CustomEndpoint {
 export const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
 
 /**
- * Models Quick Setup points the two paid panes at, both free.
+ * What Quick Setup fills in from one OpenRouter key.
  *
- * OpenAI and Anthropic are the only providers here with no free tier of their
- * own, so both panes are dead without billing. One OpenRouter key (free to
- * create, no card) fixes that.
+ * Only the four providers with no free tier of their own are listed. The other
+ * four (Gemini, Mistral, Cohere, GLM) issue free keys directly, so routing them
+ * through an aggregator would add a hop and, for three of them, a bill.
  *
- * OpenAI publishes open-weights models, so the ChatGPT pane runs a real OpenAI
- * model. Anthropic publishes none and has no free tier anywhere, so that pane
- * runs a free open model instead — surfaced in the UI as a substitution, never
- * passed off as Claude.
+ * Of these four, only OpenAI has a free model on OpenRouter — it publishes
+ * open weights. Claude, DeepSeek and Perplexity have no free option anywhere,
+ * so they run their real models against OpenRouter credits. DeepSeek is cheap
+ * enough that this is close to free in practice; the other two are not.
  *
- * These are starting points, not guarantees: once a key is saved the live
- * catalog (`/api/models`) fetches OpenRouter's actual list, so a renamed id
- * here degrades gracefully rather than breaking anything.
+ * Starting points, not guarantees: once a key is saved the live catalog
+ * replaces these, so a renamed id degrades rather than breaking.
  */
 export const OPENROUTER_QUICK_MODELS: Partial<Record<ProviderKey, string>> = {
   openai: 'openai/gpt-oss-20b:free',
-  anthropic: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+  anthropic: 'anthropic/claude-haiku-4.5',
+  deepseek: 'deepseek/deepseek-chat-v3.1',
+  perplexity: 'perplexity/sonar',
+};
+
+/** True when Quick Setup's choice for a provider costs nothing to run. */
+export const OPENROUTER_FREE: Partial<Record<ProviderKey, boolean>> = {
+  openai: true,
 };
 
 export const RETIRED_OPENROUTER_MODELS: Record<string, string> = {
   'openai/gpt-oss-120b:free': 'openai/gpt-oss-20b:free',
-  'anthropic/claude-3.5-sonnet': 'nvidia/nemotron-3-ultra-550b-a55b:free',
-  'anthropic/claude-3.7-sonnet': 'nvidia/nemotron-3-ultra-550b-a55b:free',
-  'anthropic/claude-3-5-sonnet': 'nvidia/nemotron-3-ultra-550b-a55b:free',
-  'anthropic/claude-haiku-4.5': 'nvidia/nemotron-3-ultra-550b-a55b:free',
+  'anthropic/claude-3.5-sonnet': 'anthropic/claude-haiku-4.5',
+  'anthropic/claude-3.7-sonnet': 'anthropic/claude-haiku-4.5',
+  'anthropic/claude-3-5-sonnet': 'anthropic/claude-haiku-4.5',
+  // The stand-in that briefly filled the Claude pane. Now that the pane states
+  // plainly that Claude costs money, it runs the real model again.
+  'nvidia/nemotron-3-ultra-550b-a55b:free': 'anthropic/claude-haiku-4.5',
 };
 
 /**
@@ -101,13 +154,16 @@ export const PROVIDERS: Record<ProviderKey, ProviderMeta> = {
     baseUrlKey: 'openai_base_url',
     customModelKey: 'openai_custom_model',
     accent: '158 64% 52%',
+    apiStyle: 'openai',
+    nativeBaseUrl: 'https://api.openai.com/v1',
+    cost: 'paid',
+    vendorPrefix: 'openai/',
+    consoleUrl: 'https://platform.openai.com/api-keys',
   },
   anthropic: {
     key: 'anthropic',
     label: 'Claude',
     vendor: 'Anthropic',
-    // The spec's claude-3-7-sonnet / claude-3-5-sonnet are both retired and
-    // return 404 — these are their current-generation replacements.
     models: [
       { id: 'claude-sonnet-5', label: 'Claude Sonnet 5' },
       { id: 'claude-opus-5', label: 'Claude Opus 5' },
@@ -118,6 +174,49 @@ export const PROVIDERS: Record<ProviderKey, ProviderMeta> = {
     baseUrlKey: 'anthropic_base_url',
     customModelKey: 'anthropic_custom_model',
     accent: '24 94% 58%',
+    apiStyle: 'anthropic',
+    cost: 'paid',
+    vendorPrefix: 'anthropic/',
+    consoleUrl: 'https://console.anthropic.com/settings/keys',
+  },
+  deepseek: {
+    key: 'deepseek',
+    label: 'DeepSeek',
+    vendor: 'DeepSeek',
+    models: [
+      { id: 'deepseek-chat', label: 'DeepSeek V3' },
+      { id: 'deepseek-reasoner', label: 'DeepSeek R1' },
+    ],
+    defaultModel: 'deepseek-chat',
+    storageKey: 'deepseek_key',
+    baseUrlKey: 'deepseek_base_url',
+    customModelKey: 'deepseek_custom_model',
+    accent: '250 84% 66%',
+    apiStyle: 'openai',
+    nativeBaseUrl: 'https://api.deepseek.com/v1',
+    cost: 'paid',
+    vendorPrefix: 'deepseek/',
+    consoleUrl: 'https://platform.deepseek.com/api_keys',
+  },
+  perplexity: {
+    key: 'perplexity',
+    label: 'Perplexity',
+    vendor: 'Perplexity',
+    models: [
+      { id: 'sonar', label: 'Sonar' },
+      { id: 'sonar-pro', label: 'Sonar Pro' },
+      { id: 'sonar-reasoning-pro', label: 'Sonar Reasoning Pro' },
+    ],
+    defaultModel: 'sonar',
+    storageKey: 'perplexity_key',
+    baseUrlKey: 'perplexity_base_url',
+    customModelKey: 'perplexity_custom_model',
+    accent: '187 72% 48%',
+    apiStyle: 'openai',
+    nativeBaseUrl: 'https://api.perplexity.ai',
+    cost: 'paid',
+    vendorPrefix: 'perplexity/',
+    consoleUrl: 'https://www.perplexity.ai/settings/api',
   },
   google: {
     key: 'google',
@@ -132,22 +231,71 @@ export const PROVIDERS: Record<ProviderKey, ProviderMeta> = {
     baseUrlKey: 'google_base_url',
     customModelKey: 'google_custom_model',
     accent: '217 91% 60%',
+    apiStyle: 'google',
+    cost: 'free',
+    vendorPrefix: 'google/',
+    consoleUrl: 'https://aistudio.google.com/app/apikey',
   },
-  groq: {
-    key: 'groq',
-    label: 'Groq',
-    vendor: 'Groq',
+  mistral: {
+    key: 'mistral',
+    label: 'Mistral',
+    vendor: 'Mistral AI',
     models: [
-      { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B', free: true },
-      { id: 'groq/compound', label: 'Compound', free: true },
-      { id: 'llama-3.3-70b-versatile', label: 'Llama 3.3 70B', free: true },
-      { id: 'llama-3.1-8b-instant', label: 'Llama 3.1 8B', free: true },
+      { id: 'mistral-large-latest', label: 'Mistral Large' },
+      { id: 'mistral-small-latest', label: 'Mistral Small', free: true },
+      { id: 'open-mistral-nemo', label: 'Mistral Nemo', free: true },
     ],
-    defaultModel: 'openai/gpt-oss-120b',
-    storageKey: 'groq_key',
-    baseUrlKey: 'groq_base_url',
-    customModelKey: 'groq_custom_model',
-    accent: '0 84% 60%',
+    defaultModel: 'mistral-small-latest',
+    storageKey: 'mistral_key',
+    baseUrlKey: 'mistral_base_url',
+    customModelKey: 'mistral_custom_model',
+    accent: '40 96% 55%',
+    apiStyle: 'openai',
+    nativeBaseUrl: 'https://api.mistral.ai/v1',
+    cost: 'free-tier',
+    vendorPrefix: 'mistralai/',
+    consoleUrl: 'https://console.mistral.ai/api-keys',
+  },
+  cohere: {
+    key: 'cohere',
+    label: 'Cohere',
+    vendor: 'Cohere',
+    models: [
+      { id: 'command-a-03-2025', label: 'Command A', free: true },
+      { id: 'command-r-plus-08-2024', label: 'Command R+', free: true },
+      { id: 'command-r7b-12-2024', label: 'Command R7B', free: true },
+    ],
+    defaultModel: 'command-a-03-2025',
+    storageKey: 'cohere_key',
+    baseUrlKey: 'cohere_base_url',
+    customModelKey: 'cohere_custom_model',
+    accent: '335 78% 60%',
+    apiStyle: 'openai',
+    // Cohere's own API is not OpenAI-shaped; this is their compatibility layer.
+    nativeBaseUrl: 'https://api.cohere.ai/compatibility/v1',
+    cost: 'free-tier',
+    vendorPrefix: 'cohere/',
+    consoleUrl: 'https://dashboard.cohere.com/api-keys',
+  },
+  zai: {
+    key: 'zai',
+    label: 'GLM',
+    vendor: 'Z.ai',
+    models: [
+      { id: 'glm-4.6', label: 'GLM-4.6' },
+      { id: 'glm-4.5-air', label: 'GLM-4.5 Air' },
+      { id: 'glm-4-flash', label: 'GLM-4 Flash', free: true },
+    ],
+    defaultModel: 'glm-4-flash',
+    storageKey: 'zai_key',
+    baseUrlKey: 'zai_base_url',
+    customModelKey: 'zai_custom_model',
+    accent: '291 70% 64%',
+    apiStyle: 'openai',
+    nativeBaseUrl: 'https://api.z.ai/api/paas/v4',
+    cost: 'free-tier',
+    vendorPrefix: 'z-ai/',
+    consoleUrl: 'https://z.ai/manage-apikey/apikey-list',
   },
 };
 
