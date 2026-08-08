@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Check, ExternalLink, Eye, EyeOff, Sparkles, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { KeySync } from '@/components/KeySync';
 import {
   Dialog,
   DialogContent,
@@ -368,6 +369,8 @@ export function ApiKeyModal({ open, onOpenChange }: ApiKeyModalProps) {
                 : 'Entered once and kept in this browser, sent solely with your own runs.'}
           </DialogDescription>
         </DialogHeader>
+
+        <KeySync />
 
         <Tabs defaultValue="openai">
           <TabsList className="grid h-auto w-full grid-cols-4 gap-0.5">

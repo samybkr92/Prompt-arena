@@ -110,6 +110,28 @@ Keys can come from either side:
 
 ---
 
+## Key sync across devices (optional)
+
+Keys live in `localStorage`, so they persist across redeploys but not across devices. With a
+database configured, the API-keys dialog offers to carry them over.
+
+It is end-to-end encrypted. Keys are sealed **in the browser** under a passphrase before upload
+— `PBKDF2` (310k iterations) derives an AES-GCM key that never leaves the device — so the server
+stores ciphertext it cannot read. A separate derivation from the same passphrase is sent as a
+`verifier`, used only to prove ownership on write; it cannot decrypt anything. A dump of the
+`KeyVault` table is therefore useless to whoever holds it.
+
+The consequence is that a forgotten passphrase is unrecoverable, by anyone. The cost of that is
+re-entering keys, nothing worse.
+
+```bash
+npm run db:push   # creates KeyVault alongside the history tables
+```
+
+Without `DATABASE_URL` the panel hides itself and everything else works unchanged.
+
+---
+
 ## Run history (optional)
 
 Runs are kept in the browser by default. Set `DATABASE_URL` to persist them server-side and

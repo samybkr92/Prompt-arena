@@ -43,3 +43,21 @@ model ModelResponse {
 
   @@index([sessionId])
 }
+
+/// Encrypted key sync.
+///
+/// Holds only ciphertext. The passphrase never reaches the server, and the
+/// AES key is derived from it in the browser — so this table is unreadable
+/// even to whoever runs the database. `verifier` is a *separate* derivation
+/// from the same passphrase, used solely to prove ownership on write; it
+/// cannot be used to decrypt `ciphertext`.
+model KeyVault {
+  id         String   @id @default(uuid())
+  email      String   @unique
+  verifier   String
+  salt       String
+  ciphertext String
+  iv         String
+  updatedAt  DateTime @updatedAt
+  createdAt  DateTime @default(now())
+}
