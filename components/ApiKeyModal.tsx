@@ -94,6 +94,34 @@ const inputClass = cn(
 );
 
 /**
+ * Which providers the deployment already holds a key for.
+ *
+ * Fetched once per page, so a site that configures its own keys can tell every
+ * visitor they need not enter anything — rather than showing all eight tabs as
+ * if each one still needed setting up.
+ */
+let serverKeysPromise: Promise<ProviderKey[]> | null = null;
+
+function useServerKeys(): ProviderKey[] {
+  const [serverKeys, setServerKeys] = React.useState<ProviderKey[]>([]);
+
+  React.useEffect(() => {
+    serverKeysPromise ??= fetch('/api/config')
+      .then((r) => r.json())
+      .then((d: { serverKeys?: ProviderKey[] }) => d.serverKeys ?? [])
+      .catch(() => []);
+
+    let alive = true;
+    void serverKeysPromise.then((k) => alive && setServerKeys(k));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  return serverKeys;
+}
+
+/**
  * ChatGPT's free route, and only ChatGPT's.
  *
  * Writes the OpenRouter key into the OpenAI slot and points that pane at a
@@ -162,7 +190,7 @@ function OpenRouterOption({ onApplied }: { onApplied: (key: string) => void }) {
   );
 }
 
-function ProviderPanel({ provider }: { provider: ProviderKey }) {
+function ProviderPanel({ provider, onServer }: { provider: ProviderKey; onServer: boolean }) {
   const { keys, endpoints, setKey, clearEndpoint } = useApiKeyStore();
   const meta = PROVIDERS[provider];
   const info = PROVIDER_INFO[provider];
@@ -201,14 +229,21 @@ function ProviderPanel({ provider }: { provider: ProviderKey }) {
         <span
           className={cn(
             'ml-auto shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide',
-            BADGE_STYLE[info.cost],
+            onServer ? BADGE_STYLE.free : BADGE_STYLE[info.cost],
           )}
         >
-          {info.badge}
+          {onServer ? 'Ready' : info.badge}
         </span>
       </div>
 
-      <p className="text-[11px] leading-relaxed text-muted-foreground">{info.note}</p>
+      {onServer ? (
+        <p className="rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-2 text-[11px] leading-relaxed text-foreground">
+          This site already supplies a key for {meta.label}. You do not need to enter anything —
+          add your own below only to use your own account instead.
+        </p>
+      ) : (
+        <p className="text-[11px] leading-relaxed text-muted-foreground">{info.note}</p>
+      )}
 
       {/* Only OpenAI has a free route through an aggregator, so only OpenAI
           shows one. */}
@@ -297,13 +332,18 @@ interface ApiKeyModalProps {
 }
 
 export function ApiKeyModal({ open, onOpenChange }: ApiKeyModalProps) {
+  const serverKeys = useServerKeys();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="text-base">API keys</DialogTitle>
           <DialogDescription className="text-[12px]">
-            One key per model, stored in this browser only and sent solely with your own runs.
+            {serverKeys.length === PROVIDER_KEYS.length
+              ? 'This site supplies every key — nothing to set up.'
+              : serverKeys.length > 0
+                ? `This site supplies ${serverKeys.length} of ${PROVIDER_KEYS.length} keys. The rest are stored in this browser only.`
+                : 'Entered once and kept in this browser, sent solely with your own runs.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -327,7 +367,7 @@ export function ApiKeyModal({ open, onOpenChange }: ApiKeyModalProps) {
           {PROVIDER_KEYS.map((provider) => (
             // Remounts per tab so drafts always seed from current storage.
             <TabsContent key={provider} value={provider}>
-              <ProviderPanel provider={provider} />
+              <ProviderPanel provider={provider} onServer={serverKeys.includes(provider)} />
             </TabsContent>
           ))}
         </Tabs>

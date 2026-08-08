@@ -160,7 +160,7 @@ export async function POST(req: NextRequest) {
           sendEvent('error', {
             provider,
             message: noFreeTier
-              ? `No API key. Open API keys → "One key for ChatGPT + Claude" to run this on OpenRouter, or set ${PROVIDER_ENV_VAR[provider]} in .env.`
+              ? `No API key. Open API keys → ${PROVIDERS[provider].label} to add one (ChatGPT has a free OpenRouter route there), or set ${PROVIDER_ENV_VAR[provider]} in .env.`
               : `No API key. Open API keys and add one, or set ${PROVIDER_ENV_VAR[provider]} in .env.`,
           });
           results.push({
