@@ -71,6 +71,20 @@ export const OPENROUTER_QUICK_MODELS: Partial<Record<ProviderKey, { model: strin
   };
 
 /**
+ * Substitute models for running all four panes at zero cost.
+ *
+ * OpenAI publishes open-weights models, so the ChatGPT pane can run a real
+ * OpenAI model for free. Anthropic publishes none and has no free API tier —
+ * OpenRouter lists no free Claude, and neither does anywhere else — so that
+ * pane genuinely cannot be free. The honest option is a strong open model in
+ * its place, surfaced as a substitution rather than passed off as Claude.
+ */
+export const OPENROUTER_FREE_MODELS: Partial<Record<ProviderKey, string>> = {
+  openai: 'openai/gpt-oss-20b:free',
+  anthropic: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+};
+
+/**
  * Retired OpenRouter slugs, mapped to their current replacement.
  *
  * Quick Setup writes its model id into localStorage, so a browser that ran it

@@ -17,6 +17,7 @@ import { PROVIDER_ENV_VAR } from '@/lib/telemetry';
 import { cn } from '@/lib/utils';
 import {
   OPENROUTER_BASE_URL,
+  OPENROUTER_FREE_MODELS,
   OPENROUTER_QUICK_MODELS,
   PROVIDER_KEYS,
   PROVIDERS,
@@ -154,6 +155,9 @@ function QuickSetup({ onApplied }: { onApplied: () => void }) {
   const { setKey, setEndpoint } = useApiKeyStore();
   const [key, setKeyDraft] = React.useState('');
   const [applied, setApplied] = React.useState(false);
+  // Defaults to the free path: the common case is someone who wants all four
+  // panes streaming without adding a card.
+  const [freeOnly, setFreeOnly] = React.useState(true);
 
   React.useEffect(() => {
     if (!applied) return;
@@ -169,8 +173,9 @@ function QuickSetup({ onApplied }: { onApplied: () => void }) {
       ProviderKey,
       { model: string; free: boolean },
     ][]) {
+      const model = freeOnly ? (OPENROUTER_FREE_MODELS[provider] ?? quick.model) : quick.model;
       setKey(provider, trimmed);
-      setEndpoint(provider, { baseUrl: OPENROUTER_BASE_URL, model: quick.model });
+      setEndpoint(provider, { baseUrl: OPENROUTER_BASE_URL, model });
     }
 
     setApplied(true);
@@ -184,7 +189,7 @@ function QuickSetup({ onApplied }: { onApplied: () => void }) {
         <span className="text-[12px] font-semibold">One key for ChatGPT + Claude</span>
       </div>
       <p className="text-[11px] leading-relaxed text-muted-foreground">
-        OpenAI and Anthropic have no free tier of their own. Paste one{' '}
+        Gemini and Groq have their own free tiers. OpenAI and Anthropic do not — paste one{' '}
         <a
           href="https://openrouter.ai/keys"
           target="_blank"
@@ -193,10 +198,50 @@ function QuickSetup({ onApplied }: { onApplied: () => void }) {
         >
           OpenRouter key
         </a>{' '}
-        (free to create) and both panes start working: ChatGPT runs a free open model, Claude
-        runs the real thing billed through OpenRouter credits instead of a separate Anthropic
-        account.
+        (free to create, no card) and both panes start working.
       </p>
+
+      <div className="space-y-1.5">
+        {(
+          [
+            {
+              value: true,
+              title: 'All four free',
+              body: 'ChatGPT runs a real free OpenAI model. Anthropic publishes no free model anywhere, so that pane runs a free open model instead — labelled, not passed off as Claude.',
+            },
+            {
+              value: false,
+              title: 'Real Claude — needs credits',
+              body: 'Claude Haiku 4.5, the cheapest current Claude, billed to your OpenRouter credits. ChatGPT stays free.',
+            },
+          ] as const
+        ).map((opt) => (
+          <button
+            key={String(opt.value)}
+            type="button"
+            onClick={() => setFreeOnly(opt.value)}
+            className={cn(
+              'flex w-full items-start gap-2 rounded-md border p-2 text-left transition-colors',
+              freeOnly === opt.value
+                ? 'border-foreground/30 bg-background/60'
+                : 'border-border hover:border-foreground/20',
+            )}
+          >
+            <span
+              className={cn(
+                'mt-0.5 size-3 shrink-0 rounded-full border-2',
+                freeOnly === opt.value ? 'border-foreground bg-foreground' : 'border-border',
+              )}
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[11px] font-medium">{opt.title}</span>
+              <span className="mt-0.5 block text-[10px] leading-relaxed text-muted-foreground">
+                {opt.body}
+              </span>
+            </span>
+          </button>
+        ))}
+      </div>
       <div className="flex min-w-0 items-center gap-1.5">
         <input
           value={key}
