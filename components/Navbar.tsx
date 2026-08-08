@@ -60,7 +60,7 @@ export function Navbar({
                   'transition-all duration-200 hover:-translate-y-px',
                   'disabled:cursor-not-allowed disabled:opacity-50',
                   active
-                    ? 'glass-flat border-white/20 font-medium text-foreground'
+                    ? 'glass-flat relative border-white/20 font-medium text-foreground'
                     : 'border-border/60 text-muted-foreground hover:border-border hover:text-foreground',
                 )}
               >

@@ -155,7 +155,7 @@ export function ModelCard({
 
   return (
     <section
-      className="pane glass glass-edge flex min-h-0 flex-col overflow-hidden"
+      className="pane glass glass-edge relative flex min-h-0 flex-col overflow-hidden"
       style={{ ['--pa' as string]: meta.accent }}
       data-streaming={state.isStreaming ? 'true' : 'false'}
       aria-label={`${meta.label} output`}

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { saveLocalSession } from '@/lib/localHistory';
 import {
   emptyProviderState,
   PROVIDER_KEYS,
@@ -245,6 +246,14 @@ export const usePromptStream = () => {
         setAll((s) => (s.isStreaming ? { ...s, isStreaming: false } : s));
         setIsRunning(false);
         abortControllerRef.current = null;
+        // Mirror every finished run into localStorage so the drawer still has
+        // something to show on deployments with no DATABASE_URL.
+        saveLocalSession({
+          prompt,
+          systemPrompt,
+          temperature,
+          streams: stateRef.current,
+        });
       }
     },
     [flushNow, handleEvent, patch, setAll],

@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Database, Loader2, RefreshCw, Trash2 } from 'lucide-react';
+import { Loader2, RefreshCw, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { deleteLocalSession, listLocalSessions } from '@/lib/localHistory';
 import { formatDuration } from '@/lib/telemetry';
 import { PROVIDERS, type ProviderKey, type StoredSession } from '@/types';
 
@@ -38,7 +39,7 @@ const formatWhen = (iso: string) => {
 function HistoryList({ onLoad, onClose }: { onLoad: (s: StoredSession) => void; onClose: () => void }) {
   const [sessions, setSessions] = React.useState<StoredSession[]>([]);
   const [loading, setLoading] = React.useState(true);
-  const [notice, setNotice] = React.useState<string | null>(null);
+  const [localOnly, setLocalOnly] = React.useState(false);
   const [reloadToken, setReloadToken] = React.useState(0);
 
   React.useEffect(() => {
@@ -49,12 +50,18 @@ function HistoryList({ onLoad, onClose }: { onLoad: (s: StoredSession) => void; 
         const res = await fetch('/api/sessions?limit=50', { cache: 'no-store' });
         const data = await res.json();
         if (cancelled) return;
-        setSessions(data.sessions ?? []);
-        setNotice(data.available ? null : (data.message ?? 'History is unavailable.'));
-      } catch (err) {
+        if (data.available) {
+          setSessions(data.sessions ?? []);
+        } else {
+          // No database configured — serve the browser's own copy instead of
+          // showing an empty drawer that reads as broken.
+          setSessions(listLocalSessions());
+          setLocalOnly(true);
+        }
+      } catch {
         if (cancelled) return;
-        setSessions([]);
-        setNotice(err instanceof Error ? err.message : 'Could not reach the history API.');
+        setSessions(listLocalSessions());
+        setLocalOnly(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -73,6 +80,10 @@ function HistoryList({ onLoad, onClose }: { onLoad: (s: StoredSession) => void; 
   const handleDelete = async (id: string) => {
     const previous = sessions;
     setSessions((prev) => prev.filter((s) => s.id !== id));
+    if (localOnly) {
+      deleteLocalSession(id);
+      return;
+    }
     try {
       const res = await fetch(`/api/sessions?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
       if (!res.ok) setSessions(previous); // Server refused — put the row back.
@@ -85,7 +96,11 @@ function HistoryList({ onLoad, onClose }: { onLoad: (s: StoredSession) => void; 
     <>
       <div className="flex shrink-0 items-center justify-between border-b border-border/50 px-4 py-2">
         <span className="text-[11px] text-muted-foreground">
-          {loading ? 'Loading…' : `${sessions.length} run${sessions.length === 1 ? '' : 's'}`}
+          {loading
+            ? 'Loading…'
+            : `${sessions.length} run${sessions.length === 1 ? '' : 's'}${
+                localOnly ? ' · this browser' : ''
+              }`}
         </span>
         <Button variant="ghost" size="sm" onClick={refresh} disabled={loading}>
           <RefreshCw className={loading ? 'size-3.5 animate-spin' : 'size-3.5'} />
@@ -100,14 +115,7 @@ function HistoryList({ onLoad, onClose }: { onLoad: (s: StoredSession) => void; 
           </div>
         )}
 
-        {!loading && notice && (
-          <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-6 text-center">
-            <Database className="size-5 text-muted-foreground" />
-            <p className="text-xs text-muted-foreground">{notice}</p>
-          </div>
-        )}
-
-        {!loading && !notice && sessions.length === 0 && (
+        {!loading && sessions.length === 0 && (
           <p className="py-12 text-center text-xs text-muted-foreground">
             No runs saved yet. Run a benchmark and it will appear here.
           </p>
@@ -177,7 +185,15 @@ function HistoryList({ onLoad, onClose }: { onLoad: (s: StoredSession) => void; 
 export function PromptHistoryDrawer({ open, onOpenChange, onLoad }: PromptHistoryDrawerProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="left-auto right-0 top-0 h-dvh max-h-dvh w-full max-w-md translate-x-0 translate-y-0 grid-rows-[auto_auto_1fr] gap-0 overflow-hidden rounded-none border-y-0 border-r-0 p-0 data-[state=open]:animate-slide-in-right">
+      {/*
+        `fixed inset-y-0 right-0` docks this to the right edge and escapes the
+        base panel's flex-centering (a `position: fixed` child ignores its
+        flex parent's `align-items`/`justify-content` entirely, so it's free
+        to position itself via its own inset properties). `max-h-none`
+        overrides the base panel's `max-h-[calc(100dvh-2rem)]` — a drawer
+        should run the full viewport height, not sit 2rem short of it.
+      */}
+      <DialogContent className="fixed inset-y-0 right-0 w-full max-w-md max-h-none grid-rows-[auto_auto_1fr] gap-0 overflow-hidden rounded-none border-y-0 border-r-0 p-0 data-[state=open]:animate-slide-in-right">
         <DialogHeader className="shrink-0 border-b border-border/70 p-4 pr-12">
           <DialogTitle className="text-base">Run history</DialogTitle>
           <DialogDescription className="text-xs">

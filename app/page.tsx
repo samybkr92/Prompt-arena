@@ -53,8 +53,8 @@ const FEATURES = [
   },
   {
     icon: Layers,
-    title: 'Any OpenAI-compatible endpoint',
-    body: 'Point any pane at OpenRouter, a local Ollama or your own gateway. Run entirely free models, or self-hosted ones with no API key at all.',
+    title: 'One key unlocks ChatGPT + Claude',
+    body: 'OpenAI and Anthropic have no free tier. Paste a single OpenRouter key and both panes start working instead of needing two separate paid accounts.',
   },
 ];
 
@@ -108,7 +108,7 @@ export default function LandingPage() {
       <main className="safe-x mx-auto w-full max-w-6xl flex-1 px-4">
         {/* -------------------------------- Hero ------------------------------- */}
         <section className="flex flex-col items-center py-16 text-center sm:py-24">
-          <span className="glass-flat mb-6 inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] text-muted-foreground">
+          <span className="glass-flat relative mb-6 inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] text-muted-foreground">
             <span className="relative flex size-1.5">
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex size-1.5 rounded-full bg-emerald-400" />
@@ -145,7 +145,7 @@ export default function LandingPage() {
               return (
                 <span
                   key={key}
-                  className="glass-flat inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12px] font-medium"
+                  className="glass-flat relative inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12px] font-medium"
                 >
                   <span
                     className="size-1.5 rounded-full"
@@ -170,7 +170,7 @@ export default function LandingPage() {
 
           <div className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map(({ icon: Icon, title, body }) => (
-              <article key={title} className="pane glass-flat glass-edge p-5">
+              <article key={title} className="pane glass-flat glass-edge relative p-5">
                 <Icon className="size-4 text-foreground/70" />
                 <h3 className="mt-3.5 text-[14px] font-semibold tracking-tight">{title}</h3>
                 <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">{body}</p>
@@ -187,7 +187,7 @@ export default function LandingPage() {
 
           <ol className="mt-12 grid gap-3 md:grid-cols-3">
             {STEPS.map(({ n, title, body }) => (
-              <li key={n} className="pane glass-flat glass-edge p-5">
+              <li key={n} className="pane glass-flat glass-edge relative p-5">
                 <span className="font-mono text-[11px] text-muted-foreground">{n}</span>
                 <h3 className="mt-2 text-[14px] font-semibold tracking-tight">{title}</h3>
                 <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">{body}</p>
@@ -198,7 +198,7 @@ export default function LandingPage() {
 
         {/* -------------------------------- Privacy ---------------------------- */}
         <section className="py-14 sm:py-20">
-          <div className="pane glass-flat glass-edge mx-auto max-w-3xl p-7 text-center sm:p-10">
+          <div className="pane glass-flat glass-edge relative mx-auto max-w-3xl p-7 text-center sm:p-10">
             <ShieldCheck className="mx-auto size-5 text-foreground/70" />
             <h2 className="mt-4 text-xl font-semibold tracking-[-0.02em] sm:text-2xl">
               Your keys stay in your browser

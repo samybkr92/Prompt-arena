@@ -24,7 +24,7 @@ export function ThemeSwitcher() {
     <div
       role="radiogroup"
       aria-label="Theme"
-      className="glass-flat flex items-center gap-0.5 rounded-full border border-border/60 p-0.5"
+      className="glass-flat relative flex items-center gap-0.5 rounded-full border border-border/60 p-0.5"
     >
       {THEMES.map(({ value, icon: Icon, label }) => {
         const active = mode === value;

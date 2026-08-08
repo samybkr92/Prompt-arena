@@ -36,9 +36,9 @@ export interface ProviderMeta {
 /**
  * Points one pane at any OpenAI-compatible server instead of its native SDK.
  *
- * This is what makes a no-cost four-way run possible: OpenAI and Anthropic have
- * no free tier, so their panes can be aimed at OpenRouter's free models or a
- * local Ollama, which speak the same wire format.
+ * This is what makes ChatGPT and Claude usable without their own paid
+ * accounts: "Quick Setup" in the API keys modal writes this for both panes
+ * from a single OpenRouter key, since OpenRouter speaks the same wire format.
  */
 export interface CustomEndpoint {
   /** Base URL ending in /v1, e.g. https://openrouter.ai/api/v1 */
@@ -47,39 +47,28 @@ export interface CustomEndpoint {
   model: string;
 }
 
-export interface EndpointPreset {
-  label: string;
-  baseUrl: string;
-  /** A known-good free model on that endpoint, prefilled for convenience. */
-  sampleModel: string;
-  /** Whether the endpoint needs a key at all. */
-  needsKey: boolean;
-  hint: string;
-}
+export const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
 
-export const ENDPOINT_PRESETS: EndpointPreset[] = [
+/**
+ * OpenAI and Anthropic are the only two providers here with no free tier of
+ * their own — creating an account with either means adding billing before a
+ * single token streams. One OpenRouter key removes that: it's a single signup
+ * (a free key, no card required to create one) that can drive both slots.
+ *
+ * ChatGPT's slot gets a genuinely free OpenRouter model, so that pane costs
+ * nothing. Claude has no free equivalent anywhere — OpenRouter included — so
+ * its slot defaults to the real model, billed through OpenRouter's
+ * pay-as-you-go credits instead of a separate Anthropic account.
+ *
+ * These are starting points, not guarantees: once the key is saved, the live
+ * catalog (`/api/models`) fetches OpenRouter's actual list, so a renamed or
+ * retired id here just falls back gracefully rather than breaking anything.
+ */
+export const OPENROUTER_QUICK_MODELS: Partial<Record<ProviderKey, { model: string; free: boolean }>> =
   {
-    label: 'OpenRouter (free models)',
-    baseUrl: 'https://openrouter.ai/api/v1',
-    sampleModel: 'meta-llama/llama-3.3-70b-instruct:free',
-    needsKey: true,
-    hint: 'Free API key, no billing. Any model id ending in ":free" costs nothing.',
-  },
-  {
-    label: 'Ollama (local, no key)',
-    baseUrl: 'http://localhost:11434/v1',
-    sampleModel: 'llama3.2',
-    needsKey: false,
-    hint: 'Runs on your machine. Install Ollama, then `ollama pull llama3.2`.',
-  },
-  {
-    label: 'LM Studio (local, no key)',
-    baseUrl: 'http://localhost:1234/v1',
-    sampleModel: 'local-model',
-    needsKey: false,
-    hint: 'Start LM Studio’s local server, then use the model name it shows.',
-  },
-];
+    openai: { model: 'openai/gpt-oss-120b:free', free: true },
+    anthropic: { model: 'anthropic/claude-3.5-sonnet', free: false },
+  };
 
 /**
  * Seed catalog — shown before a key is saved, and used as the fallback when a

@@ -11,7 +11,11 @@ function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimi
   return (
     <TabsPrimitive.List
       className={cn(
-        'inline-flex h-9 items-center justify-center rounded-lg bg-secondary p-1 text-muted-foreground',
+        // `overflow-hidden` is a backstop: with every trigger below properly
+        // shrinkable via `min-w-0`, this row should never need to clip
+        // anything, but it costs nothing to guarantee the list itself can
+        // never be the thing that pushes the dialog wider than intended.
+        'inline-flex h-9 items-center justify-center overflow-hidden rounded-lg bg-secondary p-1 text-muted-foreground',
         className,
       )}
       {...props}
@@ -23,7 +27,16 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium transition-all',
+        // `min-w-0` is load-bearing: a grid/flex item's default minimum width
+        // is its *unwrapped* content size, not its track size, so a caller
+        // that renders this in a `grid-cols-4` row (the API-keys modal's
+        // provider tabs) had each trigger refuse to shrink below its full
+        // label width — the row, and the four-letter-wider labels especially,
+        // overflowed straight past the dialog panel's right edge instead of
+        // truncating inside it. `truncate` (not a separate `whitespace-nowrap`)
+        // is what actually turns that overflow into a clean ellipsis once the
+        // item can shrink.
+        'inline-flex min-w-0 items-center justify-center gap-1.5 truncate rounded-md px-3 py-1 text-xs font-medium transition-all',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
         'data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-sm',
         className,

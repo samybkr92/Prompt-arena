@@ -367,7 +367,17 @@
    * its lift without adding a grey wash.
    */
   .glass {
-    position: relative;
+    /*
+      No `position` here on purpose. It used to be `position: relative`, which
+      seems harmless but isn't: this rule is compiled after Tailwind's own
+      utilities (it's authored below `@import 'tailwindcss'` in this same
+      file), so it wins the cascade over a `fixed`/`absolute` utility class
+      regardless of where that class sits in the element's `className` string
+      — a dialog panel with `glass ... fixed inset-y-0 right-0` computed
+      `position: relative` and rendered centered instead of docked. Every
+      caller now adds its own `relative` (or `fixed`/`absolute`) utility
+      class instead, which `cn()`/tailwind-merge can correctly override.
+    */
     isolation: isolate;
     /*
       Sheen rides on the element's own background layer rather than a
@@ -413,7 +423,7 @@
     panes themselves and are too small to show a blur anyway.
   */
   .glass-flat {
-    position: relative;
+    /* No `position` here either — see the comment on `.glass` above. */
     isolation: isolate;
     background-color: hsl(var(--glass-tint) / calc(var(--glass-alpha) + 0.1));
     box-shadow:

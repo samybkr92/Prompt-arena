@@ -55,7 +55,7 @@ export function PromptDock({
     // Sticky so the composer stays reachable while a phone scrolls the panes.
     <div className="safe-b safe-x sticky bottom-0 z-20 shrink-0 pt-2">
       {/* Same material as the four panes, minus the hover lift. */}
-      <div className="pane pane-static glass glass-edge overflow-hidden">
+      <div className="pane pane-static glass glass-edge relative overflow-hidden">
         {/* System prompt — collapsed to a single line until needed. */}
         <button
           type="button"

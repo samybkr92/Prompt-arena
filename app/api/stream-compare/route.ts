@@ -157,9 +157,12 @@ export async function POST(req: NextRequest) {
 
         // Local endpoints (Ollama, LM Studio) authenticate nothing.
         if (!apiKey && !endpointFor(provider)) {
+          const noFreeTier = provider === 'openai' || provider === 'anthropic';
           sendEvent('error', {
             provider,
-            message: `No API key. Open API keys and add one, or set ${PROVIDER_ENV_VAR[provider]} in .env.`,
+            message: noFreeTier
+              ? `No API key. Open API keys → "One key for ChatGPT + Claude" to run this on OpenRouter, or set ${PROVIDER_ENV_VAR[provider]} in .env.`
+              : `No API key. Open API keys and add one, or set ${PROVIDER_ENV_VAR[provider]} in .env.`,
           });
           results.push({
             provider,

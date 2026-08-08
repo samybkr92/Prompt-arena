@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Check, Eye, EyeOff, Plug, X } from 'lucide-react';
+import { Check, Eye, EyeOff, Sparkles, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -15,7 +15,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useApiKeyStore } from '@/hooks/useApiKeyStore';
 import { PROVIDER_ENV_VAR } from '@/lib/telemetry';
 import { cn } from '@/lib/utils';
-import { ENDPOINT_PRESETS, PROVIDER_KEYS, PROVIDERS, type ProviderKey } from '@/types';
+import {
+  OPENROUTER_BASE_URL,
+  OPENROUTER_QUICK_MODELS,
+  PROVIDER_KEYS,
+  PROVIDERS,
+  type ProviderKey,
+} from '@/types';
 
 const CONSOLE_URL: Record<ProviderKey, string> = {
   openai: 'https://platform.openai.com/api-keys',
@@ -26,20 +32,24 @@ const CONSOLE_URL: Record<ProviderKey, string> = {
 
 const FREE_TIER: Partial<Record<ProviderKey, boolean>> = { google: true, groq: true };
 
+// `min-w-0 flex-1` (not `w-full`) because every usage sits in a flex row next
+// to a fixed-width button. `width: 100%` still lets a text input's own
+// min-content size win the flex layout's shrink negotiation — the same
+// "child won't shrink below its content" trap as everywhere else in this
+// file — where `flex-1` paired with `min-w-0` actually yields the space.
 const inputClass = cn(
-  'h-8 w-full rounded-md border border-input bg-background px-2.5 font-mono text-[11px]',
+  'h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2.5 font-mono text-[11px]',
   'outline-none transition-colors placeholder:font-sans placeholder:text-muted-foreground/60',
   'focus-visible:ring-1 focus-visible:ring-ring',
 );
 
 function ProviderPanel({ provider }: { provider: ProviderKey }) {
-  const { keys, endpoints, setKey, setEndpoint, clearEndpoint } = useApiKeyStore();
+  const { keys, endpoints, setKey, clearEndpoint } = useApiKeyStore();
   const meta = PROVIDERS[provider];
+  const endpoint = endpoints[provider];
 
   const [keyDraft, setKeyDraft] = React.useState(keys[provider] ?? '');
   const [revealed, setRevealed] = React.useState(false);
-  const [baseUrl, setBaseUrl] = React.useState(endpoints[provider]?.baseUrl ?? '');
-  const [model, setModel] = React.useState(endpoints[provider]?.model ?? '');
   const [saved, setSaved] = React.useState(false);
 
   React.useEffect(() => {
@@ -50,8 +60,6 @@ function ProviderPanel({ provider }: { provider: ProviderKey }) {
 
   const save = () => {
     setKey(provider, keyDraft);
-    if (baseUrl.trim()) setEndpoint(provider, { baseUrl, model });
-    else clearEndpoint(provider);
     setSaved(true);
   };
 
@@ -72,7 +80,7 @@ function ProviderPanel({ provider }: { provider: ProviderKey }) {
           </a>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex min-w-0 items-center gap-1.5">
           <input
             id={`key-${provider}`}
             type={revealed ? 'text' : 'password'}
@@ -100,63 +108,25 @@ function ProviderPanel({ provider }: { provider: ProviderKey }) {
         </p>
       </div>
 
-      {/* Endpoint override — how a paid pane gets driven by a free model. */}
-      <div className="space-y-1.5 rounded-lg border border-border bg-secondary/30 p-2.5">
-        <div className="flex items-center gap-1.5">
-          <Plug className="size-3 text-muted-foreground" />
-          <span className="text-[11px] font-medium">Custom endpoint</span>
-          {baseUrl && (
-            <button
-              type="button"
-              onClick={() => {
-                setBaseUrl('');
-                setModel('');
-                clearEndpoint(provider);
-              }}
-              className="ml-auto flex items-center gap-0.5 text-[10px] text-muted-foreground hover:text-foreground"
-            >
-              <X className="size-3" /> remove
-            </button>
-          )}
+      {/* Status line for a Quick Setup override — no manual endpoint editing
+          here any more, just visibility into what's routing this pane and a
+          way to undo it. */}
+      {endpoint && (
+        <div className="flex min-w-0 items-center gap-1.5 rounded-lg border border-border bg-secondary/30 px-2.5 py-2 text-[11px]">
+          <span className="min-w-0 flex-1 truncate text-muted-foreground">
+            Routed through <span className="text-foreground">{endpoint.baseUrl}</span> —{' '}
+            <span className="font-mono">{endpoint.model || '(default model)'}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => clearEndpoint(provider)}
+            className="flex shrink-0 items-center gap-0.5 text-muted-foreground hover:text-foreground"
+            title={`Stop routing ${meta.label} through this endpoint`}
+          >
+            <X className="size-3" /> remove
+          </button>
         </div>
-
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
-          Point this pane at any OpenAI-compatible server instead of {meta.vendor}. Use it to run
-          this slot on free models.
-        </p>
-
-        <div className="flex flex-wrap gap-1 pt-0.5">
-          {ENDPOINT_PRESETS.map((preset) => (
-            <button
-              key={preset.baseUrl}
-              type="button"
-              title={preset.hint}
-              onClick={() => {
-                setBaseUrl(preset.baseUrl);
-                setModel(preset.sampleModel);
-              }}
-              className="rounded-full border border-border bg-card px-2 py-0.5 text-[10px] transition-colors hover:border-foreground/30"
-            >
-              {preset.label}
-            </button>
-          ))}
-        </div>
-
-        <input
-          value={baseUrl}
-          onChange={(e) => setBaseUrl(e.target.value)}
-          placeholder="https://openrouter.ai/api/v1"
-          spellCheck={false}
-          className={cn(inputClass, 'mt-1')}
-        />
-        <input
-          value={model}
-          onChange={(e) => setModel(e.target.value)}
-          placeholder="model id, e.g. meta-llama/llama-3.3-70b-instruct:free"
-          spellCheck={false}
-          className={inputClass}
-        />
-      </div>
+      )}
 
       <Button size="sm" onClick={save} className="w-full">
         {saved ? (
@@ -171,12 +141,96 @@ function ProviderPanel({ provider }: { provider: ProviderKey }) {
   );
 }
 
+/**
+ * Collapses "two separate paid signups" into "one key, mostly free."
+ *
+ * OpenAI and Anthropic are the only providers here with no free tier — either
+ * one means adding billing before a single token streams. One OpenRouter key
+ * (free to create, no card needed) can drive both slots instead: ChatGPT's
+ * gets a genuinely free model, Claude's gets the real thing billed through
+ * OpenRouter's pay-as-you-go credits rather than a second provider account.
+ */
+function QuickSetup({ onApplied }: { onApplied: () => void }) {
+  const { setKey, setEndpoint } = useApiKeyStore();
+  const [key, setKeyDraft] = React.useState('');
+  const [applied, setApplied] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!applied) return;
+    const t = setTimeout(() => setApplied(false), 2200);
+    return () => clearTimeout(t);
+  }, [applied]);
+
+  const apply = () => {
+    const trimmed = key.trim();
+    if (!trimmed) return;
+
+    for (const [provider, quick] of Object.entries(OPENROUTER_QUICK_MODELS) as [
+      ProviderKey,
+      { model: string; free: boolean },
+    ][]) {
+      setKey(provider, trimmed);
+      setEndpoint(provider, { baseUrl: OPENROUTER_BASE_URL, model: quick.model });
+    }
+
+    setApplied(true);
+    onApplied();
+  };
+
+  return (
+    <div className="space-y-2 rounded-lg border border-border bg-secondary/30 p-3">
+      <div className="flex items-center gap-1.5">
+        <Sparkles className="size-3.5 text-foreground" />
+        <span className="text-[12px] font-semibold">One key for ChatGPT + Claude</span>
+      </div>
+      <p className="text-[11px] leading-relaxed text-muted-foreground">
+        OpenAI and Anthropic have no free tier of their own. Paste one{' '}
+        <a
+          href="https://openrouter.ai/keys"
+          target="_blank"
+          rel="noreferrer noopener"
+          className="underline underline-offset-2 hover:text-foreground"
+        >
+          OpenRouter key
+        </a>{' '}
+        (free to create) and both panes start working: ChatGPT runs a free open model, Claude
+        runs the real thing billed through OpenRouter credits instead of a separate Anthropic
+        account.
+      </p>
+      <div className="flex min-w-0 items-center gap-1.5">
+        <input
+          value={key}
+          onChange={(e) => setKeyDraft(e.target.value)}
+          placeholder="Paste your OpenRouter key"
+          autoComplete="off"
+          spellCheck={false}
+          className={inputClass}
+        />
+        <Button size="sm" onClick={apply} disabled={!key.trim()} className="shrink-0">
+          {applied ? (
+            <>
+              <Check className="size-3.5" /> Applied
+            </>
+          ) : (
+            'Apply'
+          )}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 interface ApiKeyModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
 export function ApiKeyModal({ open, onOpenChange }: ApiKeyModalProps) {
+  // Bumped after Quick Setup writes to the store, so an already-open ChatGPT
+  // or Claude tab remounts and re-seeds its local drafts from the new values
+  // instead of silently showing stale fields until the user switches away.
+  const [refreshToken, setRefreshToken] = React.useState(0);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
@@ -186,6 +240,8 @@ export function ApiKeyModal({ open, onOpenChange }: ApiKeyModalProps) {
             Stored in this browser only, and sent solely with your own runs.
           </DialogDescription>
         </DialogHeader>
+
+        <QuickSetup onApplied={() => setRefreshToken((n) => n + 1)} />
 
         <Tabs defaultValue="openai">
           <TabsList className="grid w-full grid-cols-4">
@@ -203,7 +259,7 @@ export function ApiKeyModal({ open, onOpenChange }: ApiKeyModalProps) {
           {PROVIDER_KEYS.map((provider) => (
             // Remounts per tab so drafts always seed from current storage.
             <TabsContent key={provider} value={provider}>
-              <ProviderPanel provider={provider} />
+              <ProviderPanel key={`${provider}-${refreshToken}`} provider={provider} />
             </TabsContent>
           ))}
         </Tabs>

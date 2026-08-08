@@ -36,25 +36,47 @@ function DialogContent({
   return (
     <DialogPortal>
       <DialogOverlay />
+      {/*
+        Fullscreen centering shell. This element is intentionally not
+        configurable — every caller's `className` used to land here instead of
+        on the visible panel below, which silently broke centering (a passed
+        `max-w-md` shrank this full-viewport container itself, pinning it to
+        the top-left corner instead of sizing the panel). It now only ever
+        carries these fixed layout classes.
+      */}
       <DialogPrimitive.Content
-        className={cn(
-          // Fullscreen centering container so the panel can be placed
-          // reliably in the middle without transforms that cause clipping.
-          'fixed inset-0 z-50 flex items-center justify-center p-4',
-          'data-[state=open]:animate-fade-in',
-          className,
-        )}
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 data-[state=open]:animate-fade-in"
         {...props}
       >
+        {/*
+          The actual visible panel — this is what every caller's `className`
+          is meant to size or position (a drawer overrides `position` to
+          `fixed` here to dock to an edge instead of centering; a plain modal
+          just overrides `max-w-*`).
+        */}
         <div
           className={cn(
-            'grid w-[calc(100%-1.5rem)] max-w-lg gap-4',
+            // `.glass` no longer sets `position` itself (see the comment on
+            // that rule in globals.css), so this panel owns it explicitly —
+            // `relative` by default, overridable via `cn()` by a caller that
+            // needs `fixed` (the history drawer docks to an edge this way).
+            // `[&>*]:min-w-0` is load-bearing: a grid item's default minimum
+            // width is its content's min-content size, not its track size, so
+            // any child holding an unbreakable run (a long URL, a 4-column tab
+            // row) would size the row wider than this panel and get clipped by
+            // the `overflow-x-hidden` below instead of wrapping inside it.
+            'relative grid w-[calc(100%-1.5rem)] max-w-lg gap-4 [&>*]:min-w-0',
             // Never taller than the viewport on a phone; scroll inside instead.
-            'max-h-[calc(100dvh-2rem)] overflow-y-auto scrollbar-thin',
+            // `overflow-x-hidden` is a deliberate backstop: content that
+            // refuses to shrink (an unguarded flex/grid child) should never
+            // be able to visually bleed past this panel's rounded border no
+            // matter what a future child gets wrong — it clips instead.
+            'max-h-[calc(100dvh-2rem)] overflow-x-hidden overflow-y-auto scrollbar-thin',
             // Same material as the arena panes — no `bg-*` utility here, or it
             // would override the tint that `.glass` sets.
             'glass glass-edge rounded-3xl border border-transparent p-5 sm:p-6',
             'data-[state=open]:animate-slide-up',
+            className,
           )}
         >
           {children}
