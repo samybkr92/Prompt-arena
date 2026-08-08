@@ -2,7 +2,13 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 
-import { PROVIDER_KEYS, PROVIDERS, type CustomEndpoint, type ProviderKey } from '@/types';
+import {
+  PROVIDER_KEYS,
+  PROVIDERS,
+  RETIRED_OPENROUTER_MODELS,
+  type CustomEndpoint,
+  type ProviderKey,
+} from '@/types';
 
 export type ApiKeyMap = Partial<Record<ProviderKey, string>>;
 export type EndpointMap = Partial<Record<ProviderKey, CustomEndpoint>>;
@@ -55,7 +61,12 @@ function readStorage(): StoreState {
 
     const baseUrl = read(meta.baseUrlKey);
     if (baseUrl) {
-      endpoints[provider] = { baseUrl, model: read(meta.customModelKey) };
+      const stored = read(meta.customModelKey);
+      // Heal a slug the provider has since retired, so a browser that ran
+      // Quick Setup months ago stops 404-ing on every run.
+      const current = RETIRED_OPENROUTER_MODELS[stored];
+      if (current) write(meta.customModelKey, current);
+      endpoints[provider] = { baseUrl, model: current ?? stored };
     }
   }
 

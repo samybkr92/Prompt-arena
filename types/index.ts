@@ -66,9 +66,30 @@ export const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
  */
 export const OPENROUTER_QUICK_MODELS: Partial<Record<ProviderKey, { model: string; free: boolean }>> =
   {
-    openai: { model: 'openai/gpt-oss-120b:free', free: true },
-    anthropic: { model: 'anthropic/claude-3.5-sonnet', free: false },
+    openai: { model: 'openai/gpt-oss-20b:free', free: true },
+    anthropic: { model: 'anthropic/claude-haiku-4.5', free: false },
   };
+
+/**
+ * Retired OpenRouter slugs, mapped to their current replacement.
+ *
+ * Quick Setup writes its model id into localStorage, so a browser that ran it
+ * before a slug was retired keeps sending the dead id forever and every run
+ * fails with a 404 — changing the constant above alone would fix new users
+ * and leave existing ones broken. These rewrites are applied when the store
+ * loads, so a stale saved endpoint heals itself.
+ *
+ * `openai/gpt-oss-120b:free` lost its free variant (the paid `-120b` remains,
+ * but a silent switch to a billed model is not something to do behind the
+ * user's back — the free 20b keeps that pane genuinely free). Every
+ * `claude-3.x` slug is gone from OpenRouter outright.
+ */
+export const RETIRED_OPENROUTER_MODELS: Record<string, string> = {
+  'openai/gpt-oss-120b:free': 'openai/gpt-oss-20b:free',
+  'anthropic/claude-3.5-sonnet': 'anthropic/claude-haiku-4.5',
+  'anthropic/claude-3.7-sonnet': 'anthropic/claude-haiku-4.5',
+  'anthropic/claude-3-5-sonnet': 'anthropic/claude-haiku-4.5',
+};
 
 /**
  * Seed catalog — shown before a key is saved, and used as the fallback when a
