@@ -21,6 +21,47 @@ export interface ProviderCatalog {
 
 export type Catalog = Record<ProviderKey, ProviderCatalog>;
 
+/*
+  Model lists are cached in the browser.
+
+  Each list is a proxied call out to the provider, and they were refetched on
+  every page load: measured at ~3.7s of request time across the providers with
+  keys, worst case 1.8s, during which every picker sat on "Loading…". The list
+  changes maybe monthly, so serving the cached copy immediately and revalidating
+  behind it makes the arena usable instantly while staying current.
+*/
+const CACHE_PREFIX = 'promptarena_models_';
+const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+
+interface CachedList {
+  at: number;
+  models: ModelOption[];
+}
+
+/** Cache is per credential set — a different key or endpoint lists differently. */
+const cacheSlot = (provider: ProviderKey, baseUrl: string, model: string) =>
+  `${CACHE_PREFIX}${provider}:${baseUrl}:${model}`;
+
+function readCache(slot: string): ModelOption[] | null {
+  try {
+    const raw = window.localStorage.getItem(slot);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedList;
+    if (!parsed?.models?.length || Date.now() - parsed.at > CACHE_TTL_MS) return null;
+    return parsed.models;
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(slot: string, models: ModelOption[]) {
+  try {
+    window.localStorage.setItem(slot, JSON.stringify({ at: Date.now(), models } satisfies CachedList));
+  } catch {
+    /* quota or private browsing — the network path still works */
+  }
+}
+
 const seedCatalog = (): Catalog =>
   PROVIDER_KEYS.reduce((acc, key) => {
     acc[key] = { models: PROVIDERS[key].models, live: false, loading: false };
@@ -56,10 +97,20 @@ export function useModelCatalog(
           const model = endpoints[provider]?.model;
           if (!key && !baseUrl) return;
 
-          setCatalog((prev) => ({
-            ...prev,
-            [provider]: { ...prev[provider], loading: true },
-          }));
+          // Show the cached list at once; the fetch below still refreshes it.
+          const slot = cacheSlot(provider, baseUrl ?? '', model ?? '');
+          const cached = readCache(slot);
+          if (cached) {
+            setCatalog((prev) => ({
+              ...prev,
+              [provider]: { models: cached, live: true, loading: false },
+            }));
+          } else {
+            setCatalog((prev) => ({
+              ...prev,
+              [provider]: { ...prev[provider], loading: true },
+            }));
+          }
 
           try {
             const res = await fetch(`/api/models?provider=${provider}`, {
@@ -75,14 +126,24 @@ export function useModelCatalog(
             });
             const data = (await res.json()) as ModelListResponse;
             if (signal.aborted) return;
+            if (data.live && data.models?.length) writeCache(slot, data.models);
 
+            /*
+              A non-live response carries the seed catalog, which is worse than
+              a cached real list — letting it through would replace a good list
+              with a stale guess and undo the point of caching. Cache only
+              yields to a genuinely live answer.
+            */
+            const live = Boolean(data.live) && Boolean(data.models?.length);
             setCatalog((prev) => ({
               ...prev,
               [provider]: {
-                models: data.models?.length ? data.models : PROVIDERS[provider].models,
-                live: Boolean(data.live),
+                models: live
+                  ? data.models
+                  : (cached ?? (data.models?.length ? data.models : PROVIDERS[provider].models)),
+                live: live || Boolean(cached),
                 loading: false,
-                message: data.message,
+                message: live || cached ? undefined : data.message,
               },
             }));
           } catch (err) {
@@ -92,7 +153,9 @@ export function useModelCatalog(
               [provider]: {
                 ...prev[provider],
                 loading: false,
-                message: 'Could not reach the model list.',
+                // A cached list is still on screen and still usable, so this
+                // is only worth reporting when there is nothing to show.
+                message: cached ? undefined : 'Could not reach the model list.',
               },
             }));
           }

@@ -40,7 +40,7 @@ response — nothing is estimated, and nothing is cached between runs.
 | **Gemini** | Google AI Studio | **free** | Free key, daily quota, no card |
 | **Mistral** | Mistral AI | **free tier** | Rate-limited, no card |
 | **Cohere** | Cohere | **free tier** | Trial keys, not for production |
-| **GLM** | Z.ai | **free tier** | Flash tier free, 1000 req/day; GLM-4.6 and 5.2 bill |
+| **GLM** | Z.ai | **free tier** | Flash tier only, 1000 req/day — billed GLM models are not offered |
 
 ### Running it for free
 

@@ -76,6 +76,13 @@ export interface ProviderMeta {
   vendorPrefix: string;
   /** Where to create a key. */
   consoleUrl: string;
+  /**
+   * Restricts the picker to models whose id contains this.
+   *
+   * For providers whose free tier is one model family rather than the whole
+   * account, listing everything invites a click that silently starts billing.
+   */
+  freeModelFilter?: string;
 }
 
 /**
@@ -271,8 +278,6 @@ export const PROVIDERS: Record<ProviderKey, ProviderMeta> = {
     models: [
       { id: 'glm-4.7-flash', label: 'GLM-4.7 Flash', free: true },
       { id: 'glm-4.5-flash', label: 'GLM-4.5 Flash', free: true },
-      { id: 'glm-4.6', label: 'GLM-4.6' },
-      { id: 'glm-5.2', label: 'GLM-5.2' },
     ],
     defaultModel: 'glm-4.5-flash',
     storageKey: 'zai_key',
@@ -284,6 +289,9 @@ export const PROVIDERS: Record<ProviderKey, ProviderMeta> = {
     cost: 'free-tier',
     vendorPrefix: 'z-ai/',
     consoleUrl: 'https://z.ai/manage-apikey/apikey-list',
+    // Only the Flash tier is free on Z.ai; GLM-4.6 and 5.2 bill a balance most
+    // people setting this up do not have, which reads as the pane being broken.
+    freeModelFilter: 'flash',
   },
 };
 

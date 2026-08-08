@@ -186,6 +186,14 @@ export async function GET(req: NextRequest) {
       models = await listOpenAICompatible(meta.nativeBaseUrl!, apiKey, controller.signal);
     }
 
+    // Providers whose free tier is a model family, not the account.
+    if (meta.freeModelFilter) {
+      const free = models.filter((m) =>
+        m.id.toLowerCase().includes(meta.freeModelFilter!.toLowerCase()),
+      );
+      if (free.length > 0) models = free.map((m) => ({ ...m, free: true }));
+    }
+
     if (models.length === 0) return NextResponse.json(fallback);
 
     /*
