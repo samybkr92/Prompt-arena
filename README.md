@@ -124,9 +124,28 @@ stores ciphertext it cannot read. A separate derivation from the same passphrase
 The consequence is that a forgotten passphrase is unrecoverable, by anyone. The cost of that is
 re-entering keys, nothing worse.
 
-```bash
-npm run db:push   # creates KeyVault alongside the history tables
-```
+### Setting it up on Supabase
+
+1. Create a project at [supabase.com](https://supabase.com) (free tier is enough).
+2. **Connect → Session pooler**, and copy that URI. Not the `db.<ref>.supabase.co` direct one —
+   it is IPv6-only and unreachable from most networks, including Vercel.
+3. Put it in `.env` (already gitignored), replacing `[YOUR-PASSWORD]`. If the password contains
+   `@ : / ? # &`, URL-encode it — `@` becomes `%40`.
+
+   ```bash
+   DATABASE_URL="postgresql://postgres.abc:PASSWORD@aws-0-eu-west-3.pooler.supabase.com:5432/postgres"
+   ```
+
+4. Create the tables and confirm they are readable through that exact URL:
+
+   ```bash
+   npm run db:setup
+   ```
+
+5. Add the same `DATABASE_URL` in Vercel → Settings → Environment Variables, and redeploy.
+
+`npm run db:verify` re-runs just the check. Both name the likely cause on failure rather than
+surfacing a raw Prisma error, and neither ever prints the password.
 
 Without `DATABASE_URL` the panel hides itself and everything else works unchanged.
 
