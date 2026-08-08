@@ -65,8 +65,15 @@
   --glass-rim-2: 0 0% 100% / 0.18;
   --glass-base: 0 0% 100% / 0.12;
   --glass-cast: 0 22px 58px -20px hsl(0 0% 0% / 0.7);
-  /* Single knob for how strongly the hues show through. */
-  --bg-chroma: 0.24;
+
+  /* Motif ink. One hue per mode — light on black, dark on grey — so the
+     pattern is a tonal engraving in the page's own colour rather than a
+     second palette laid over it. Every motif alpha derives from this. */
+  --motif: 0 0% 100%;
+  --motif-arc: 0.045;
+  --motif-dot: 0.075;
+  --motif-hair: 0.022;
+  --motif-pool: 0.055;
 }
 
 /* --------------------------------------------------------------------------
@@ -124,7 +131,15 @@
   --glass-cast: 0 20px 48px -18px hsl(0 0% 0% / 0.38);
   /* Just enough polish to stay brilliant rather than matte. */
   --glass-gloss: 0 0% 100% / 0.14;
-  --bg-chroma: 0.2;
+
+  /* Ink flips to dark: on a 66%-light field a white engraving is invisible,
+     and the same alphas read far stronger against bright grey, so each is
+     scaled back rather than reused verbatim. */
+  --motif: 240 12% 12%;
+  --motif-arc: 0.05;
+  --motif-dot: 0.07;
+  --motif-hair: 0.028;
+  --motif-pool: 0.055;
 }
 
 /* Gloss layer: light pooling on the top face is what makes a surface read as
@@ -248,10 +263,16 @@
   }
 
   /*
-   * Static colour field — what the glass transmits. No white anywhere: the
-   * pools are the provider hues at low alpha, pushed to the edges so nothing
-   * sits centred behind a pane. Some variation has to remain, because blurring
-   * a perfectly flat field just returns that flat field.
+   * Engraved field — a single-ink motif, not a second palette.
+   *
+   * Five stacked layers, every one drawn in `--motif` so the page keeps
+   * exactly the colour each mode defines: concentric arcs radiating from
+   * below the fold, a precise dot lattice, a fine diagonal weave, and two
+   * tonal pools. The pools matter structurally — blurring a perfectly flat
+   * field just returns that flat field, so the glass needs something with
+   * shape behind it to transmit.
+   *
+   * All static gradients: painted once, no animation, no filter cost.
    */
   body::before {
     content: '';
@@ -260,33 +281,36 @@
     z-index: -2;
     pointer-events: none;
     background-image:
-      radial-gradient(34rem 26rem at 6% 2%, hsl(158 70% 46% / var(--bg-chroma)), transparent 64%),
-      radial-gradient(
-        30rem 24rem at 40% -6%,
-        hsl(24 92% 54% / calc(var(--bg-chroma) * 0.85)),
-        transparent 62%
+      /* Dot lattice — technical, precise, closest to the eye. */
+      radial-gradient(circle at center, hsl(var(--motif) / var(--motif-dot)) 0.5px, transparent 0.5px),
+      /* Diagonal weave, two passes crossing at 90deg. */
+      repeating-linear-gradient(
+        45deg,
+        transparent 0 27px,
+        hsl(var(--motif) / var(--motif-hair)) 27px 28px
       ),
-      radial-gradient(
-        32rem 26rem at 96% 6%,
-        hsl(217 90% 56% / calc(var(--bg-chroma) * 0.95)),
-        transparent 64%
+      repeating-linear-gradient(
+        -45deg,
+        transparent 0 27px,
+        hsl(var(--motif) / var(--motif-hair)) 27px 28px
       ),
-      radial-gradient(
-        28rem 22rem at 102% 52%,
-        hsl(0 84% 56% / calc(var(--bg-chroma) * 0.75)),
-        transparent 62%
+      /* Arena arcs, anchored off-screen so only the sweep shows. */
+      repeating-radial-gradient(
+        circle at 50% 128%,
+        transparent 0 92px,
+        hsl(var(--motif) / var(--motif-arc)) 92px 93px
       ),
-      radial-gradient(
-        34rem 26rem at 2% 96%,
-        hsl(275 78% 56% / calc(var(--bg-chroma) * 0.8)),
-        transparent 64%
-      ),
-      radial-gradient(
-        30rem 24rem at 88% 102%,
-        hsl(190 85% 50% / calc(var(--bg-chroma) * 0.65)),
-        transparent 62%
-      );
-    background-repeat: no-repeat;
+      /* Tonal depth for the glass to pick up. */
+      radial-gradient(46rem 34rem at 4% -4%, hsl(var(--motif) / var(--motif-pool)), transparent 62%),
+      radial-gradient(42rem 32rem at 100% 104%, hsl(var(--motif) / var(--motif-pool)), transparent 62%);
+    background-size:
+      26px 26px,
+      auto,
+      auto,
+      auto,
+      auto,
+      auto;
+    background-repeat: repeat, repeat, repeat, no-repeat, no-repeat, no-repeat;
   }
 
   /*
