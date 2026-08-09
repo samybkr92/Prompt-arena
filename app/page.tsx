@@ -111,27 +111,34 @@ export default function LandingPage() {
         </nav>
       </header>
 
-      <main className="safe-x mx-auto w-full max-w-6xl flex-1 px-4">
+      <main className="safe-x mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">
         {/* -------------------------------- Hero ------------------------------- */}
-        <section className="flex flex-col items-center py-16 text-center sm:py-24">
+        {/*
+          Sized to one screen rather than a fixed pad, so the headline, both
+          calls to action and the provider list are all visible without
+          scrolling — `100dvh` minus the header, which is what `3.5rem` is.
+          The type steps down on short screens instead of pushing content off
+          the bottom.
+        */}
+        <section className="flex min-h-[calc(100dvh-3.5rem)] flex-col items-center justify-center py-8 text-center">
           {/* No status dot: a pinging green light reads as "service is up",
               which is not what this says — and it was the only saturated
               colour left on a page whose whole surface is one ink. */}
-          <span className="glass-flat relative mb-6 inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[11px] text-muted-foreground">
+          <span className="glass-flat relative mb-5 inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[11px] text-muted-foreground">
             <Columns3 className="size-3 shrink-0 opacity-70" />
             Eight providers, streamed in parallel
           </span>
 
-          <h1 className="max-w-4xl text-balance text-5xl font-semibold leading-[1.03] tracking-[-0.035em] sm:text-7xl lg:text-8xl">
+          <h1 className="max-w-4xl text-balance text-[2.5rem] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-6xl lg:text-7xl">
             Eight models. <span className="brand-gradient">One prompt.</span>
           </h1>
 
-          <p className="mt-6 max-w-xl text-pretty text-[15px] leading-relaxed text-muted-foreground">
+          <p className="mt-5 max-w-xl text-pretty text-[14px] leading-relaxed text-muted-foreground sm:text-[15px]">
             Send one prompt to ChatGPT, Claude, DeepSeek, Gemini, Mistral and more at once and
             watch them stream side by side — with the latency, token counts and cost of each.
           </p>
 
-          <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row">
+          <div className="mt-7 flex flex-col items-center gap-3 sm:flex-row">
             <Link
               href="/arena"
               className="sheen inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-6 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
@@ -143,7 +150,7 @@ export default function LandingPage() {
           </div>
 
           {/* Provider strip */}
-          <div className="mt-14 flex flex-wrap items-center justify-center gap-2">
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-1.5">
             {PROVIDER_KEYS.map((key) => {
               const meta = PROVIDERS[key];
               return (
