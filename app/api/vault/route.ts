@@ -70,25 +70,38 @@ export async function PUT(req: NextRequest) {
 
   try {
     const prisma = getPrisma();
-    const existing = await prisma.keyVault.findUnique({
-      where: { email },
-      select: { verifier: true },
+
+    /*
+      One statement in the common case.
+      
+      This previously read the row, compared the verifier, then upserted —
+      two round trips per save, and with keys syncing automatically that was
+      enough to saturate the pooler and time out. `updateMany` filters on the
+      verifier in the same query, so an existing owner is a single write; the
+      extra lookups happen only when it does not match, which is rare.
+    */
+    const updated = await prisma.keyVault.updateMany({
+      where: { email, verifier },
+      data: { salt, ciphertext, iv },
     });
 
-    // First write claims the address; later ones must prove the passphrase, so
-    // a stranger cannot overwrite someone's keys by guessing their email.
-    if (existing && existing.verifier !== verifier) {
-      return NextResponse.json(
-        { error: 'That passphrase does not match the one this email was saved with.' },
-        { status: 403 },
-      );
+    if (updated.count === 0) {
+      const existing = await prisma.keyVault.findUnique({
+        where: { email },
+        select: { id: true },
+      });
+
+      // Present but not updated means the verifier did not match, so a
+      // stranger cannot overwrite someone's keys by guessing their email.
+      if (existing) {
+        return NextResponse.json(
+          { error: 'That passphrase does not match the one this email was saved with.' },
+          { status: 403 },
+        );
+      }
+
+      await prisma.keyVault.create({ data: { email, verifier, salt, ciphertext, iv } });
     }
-
-    await prisma.keyVault.upsert({
-      where: { email },
-      create: { email, verifier, salt, ciphertext, iv },
-      update: { verifier, salt, ciphertext, iv },
-    });
 
     return NextResponse.json({ available: true, saved: true });
   } catch (err) {

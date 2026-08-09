@@ -1,10 +1,11 @@
 'use client';
 
 import * as React from 'react';
-import { LogIn, LogOut } from 'lucide-react';
+import { LogIn, User } from 'lucide-react';
 
 import { AccountDialog } from '@/components/AccountDialog';
 import { useAccount } from '@/hooks/useAccount';
+import { cn } from '@/lib/utils';
 
 /**
  * Sign-in entry point for the landing page.
@@ -23,7 +24,7 @@ interface AccountButtonProps {
 
 export function AccountButton({ variant = 'nav' }: AccountButtonProps) {
   const [open, setOpen] = React.useState(false);
-  const { email, signedIn, signOut } = useAccount();
+  const { email, name, signedIn, signOut } = useAccount();
 
   const hero = variant === 'hero';
 
@@ -33,15 +34,22 @@ export function AccountButton({ variant = 'nav' }: AccountButtonProps) {
         <button
           type="button"
           onClick={signOut}
-          title={`Sign out of ${email} — removes these keys from this device`}
+          title={`${name} (${email}) — sign out, which also removes these keys from this device`}
           className={
             hero
               ? 'inline-flex h-11 max-w-[16rem] min-w-0 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-border px-6 text-sm font-medium transition-colors hover:bg-accent'
               : 'inline-flex h-9 max-w-[11rem] min-w-0 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground sm:px-3'
           }
         >
-          <LogOut className={hero ? 'size-4 shrink-0' : 'size-3.5 shrink-0'} />
-          <span className="truncate">{hero ? `Sign out (${email})` : email}</span>
+          <span
+            className={cn(
+              'relative flex shrink-0 items-center justify-center rounded-full bg-secondary',
+              hero ? 'size-6' : 'size-5',
+            )}
+          >
+            <User className={hero ? 'size-3.5' : 'size-3'} />
+          </span>
+          <span className="truncate">{hero ? `Sign out (${name})` : name}</span>
         </button>
       ) : (
         <button

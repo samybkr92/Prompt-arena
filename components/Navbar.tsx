@@ -1,6 +1,6 @@
 'use client';
 
-import { History, KeyRound, LogIn, LogOut } from 'lucide-react';
+import { History, KeyRound, LogIn, LogOut, User } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { ThemeSwitcher } from '@/components/ThemeSwitcher';
@@ -27,7 +27,7 @@ export function Navbar({
   onOpenAccount,
   disabled = false,
 }: NavbarProps) {
-  const { email, signedIn, signOut } = useAccount();
+  const { email, name, signedIn, signOut } = useAccount();
 
   return (
     <header className="sticky top-0 z-30 border-b border-border/70 bg-background/60 backdrop-blur-md">
@@ -121,11 +121,16 @@ export function Navbar({
               variant="ghost"
               size="sm"
               onClick={signOut}
-              title={`Sign out of ${email} — removes these keys from this device`}
-              className="max-w-[9rem] min-w-0"
+              title={`${name} (${email}) — sign out, which also removes these keys from this device`}
+              className="group max-w-[10rem] min-w-0 gap-1.5"
             >
-              <LogOut className="size-3.5 shrink-0" />
-              <span className="truncate">{email}</span>
+              {/* Avatar swaps to the sign-out glyph on hover, so the button's
+                  effect is visible before it is clicked. */}
+              <span className="relative flex size-4 shrink-0 items-center justify-center rounded-full bg-secondary">
+                <User className="size-2.5 group-hover:opacity-0" />
+                <LogOut className="absolute size-2.5 opacity-0 group-hover:opacity-100" />
+              </span>
+              <span className="truncate">{name}</span>
             </Button>
           ) : (
             <Button variant="ghost" size="sm" onClick={onOpenAccount} title="Sign in">

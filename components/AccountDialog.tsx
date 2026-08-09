@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { Check, Loader2, Lock, LogIn, UserPlus } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -41,11 +42,13 @@ interface AccountDialogProps {
  * why nobody, including us, can reset it.
  */
 export function AccountDialog({ open, onOpenChange }: AccountDialogProps) {
+  const router = useRouter();
   const { keys, endpoints, setKey, setEndpoint } = useApiKeyStore();
   const { email: accountEmail, signIn } = useAccount();
 
   const [mode, setMode] = React.useState<Mode>('signin');
   const [email, setEmail] = React.useState(accountEmail ?? '');
+  const [name, setName] = React.useState('');
   const [passphrase, setPassphrase] = React.useState('');
   const [confirm, setConfirm] = React.useState('');
   const [status, setStatus] = React.useState<Status>({ kind: 'idle' });
@@ -69,7 +72,7 @@ export function AccountDialog({ open, onOpenChange }: AccountDialogProps) {
   const create = async () => {
     setStatus({ kind: 'busy' });
     try {
-      const sealed = await seal({ keys, endpoints }, email, passphrase);
+      const sealed = await seal({ keys, endpoints, profile: { name } }, email, passphrase);
       const res = await fetch('/api/vault', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -85,11 +88,12 @@ export function AccountDialog({ open, onOpenChange }: AccountDialogProps) {
         return;
       }
 
-      signIn(email);
+      signIn(email, name, passphrase);
       setStatus({
         kind: 'ok',
-        message: `Account created. ${savedCount} key${savedCount === 1 ? '' : 's'} saved — sign in on another device to bring them across.`,
+        message: `Account created. ${savedCount} key${savedCount === 1 ? '' : 's'} saved — opening the arena…`,
       });
+      goToArena();
     } catch {
       setStatus({ kind: 'error', message: 'Could not reach the server.' });
     }
@@ -122,6 +126,7 @@ export function AccountDialog({ open, onOpenChange }: AccountDialogProps) {
       const restored = payload as unknown as {
         keys?: Partial<Record<ProviderKey, string>>;
         endpoints?: Partial<Record<ProviderKey, { baseUrl: string; model: string }>>;
+        profile?: { name?: string };
       };
 
       let count = 0;
@@ -135,14 +140,23 @@ export function AccountDialog({ open, onOpenChange }: AccountDialogProps) {
         if (endpoint?.baseUrl) setEndpoint(provider, endpoint);
       }
 
-      signIn(email);
+      signIn(email, restored.profile?.name ?? '', passphrase);
       setStatus({
         kind: 'ok',
-        message: `Signed in. ${count} key${count === 1 ? '' : 's'} restored to this device.`,
+        message: `Signed in. ${count} key${count === 1 ? '' : 's'} restored — opening the arena…`,
       });
+      goToArena();
     } catch {
       setStatus({ kind: 'error', message: 'Could not reach the server.' });
     }
+  };
+
+  /** Long enough to read the confirmation, short enough not to feel stuck. */
+  const goToArena = () => {
+    setTimeout(() => {
+      onOpenChange(false);
+      router.push('/arena');
+    }, 900);
   };
 
   const switchMode = (next: Mode) => {
@@ -207,6 +221,16 @@ export function AccountDialog({ open, onOpenChange }: AccountDialogProps) {
                 autoComplete="email"
                 className={inputClass}
               />
+              {mode === 'signup' && (
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Your name"
+                  autoComplete="name"
+                  className={inputClass}
+                />
+              )}
               <input
                 type="password"
                 value={passphrase}
