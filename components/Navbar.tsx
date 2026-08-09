@@ -1,6 +1,6 @@
 'use client';
 
-import { History, KeyRound, LogIn, LogOut, User } from 'lucide-react';
+import { KeyRound, LogIn, LogOut, Menu, User } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { ThemeSwitcher } from '@/components/ThemeSwitcher';
@@ -105,9 +105,11 @@ export function Navbar({
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 xl:ml-auto">
           <ThemeSwitcher />
-          <Button variant="ghost" size="icon" onClick={onOpenHistory} title="Run history">
-            <History className="size-4" />
-            <span className="sr-only">Run history</span>
+          {/* A hamburger, not a clock: this opens the chat list, and every
+              other assistant uses the same glyph for it. */}
+          <Button variant="ghost" size="icon" onClick={onOpenHistory} title="Chats">
+            <Menu className="size-4" />
+            <span className="sr-only">Chats</span>
           </Button>
           <Button variant="ghost" size="icon" onClick={onOpenApiKeys} title="API keys">
             <KeyRound className="size-4" />

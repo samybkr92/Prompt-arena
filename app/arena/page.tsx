@@ -222,6 +222,7 @@ export default function Page() {
         open={historyOpen}
         onOpenChange={setHistoryOpen}
         onLoad={handleLoadSession}
+        onNewChat={handleClear}
       />
     </div>
   );

@@ -70,10 +70,10 @@
      pattern is a tonal engraving in the page's own colour rather than a
      second palette laid over it. Every motif alpha derives from this. */
   --motif: 0 0% 100%;
-  --motif-arc: 0.13;
-  --motif-dot: 0.16;
-  --motif-hair: 0.055;
-  --motif-pool: 0.085;
+  --motif-arc: 0.07;
+  --motif-dot: 0.11;
+  --motif-hair: 0.035;
+  --motif-pool: 0.075;
 }
 
 /* --------------------------------------------------------------------------
@@ -136,10 +136,10 @@
      and the same alphas read far stronger against bright grey, so each is
      scaled back rather than reused verbatim. */
   --motif: 240 12% 12%;
-  --motif-arc: 0.15;
-  --motif-dot: 0.17;
-  --motif-hair: 0.06;
-  --motif-pool: 0.09;
+  --motif-arc: 0.08;
+  --motif-dot: 0.12;
+  --motif-hair: 0.04;
+  --motif-pool: 0.08;
 }
 
 /* Gloss layer: light pooling on the top face is what makes a surface read as
@@ -272,16 +272,17 @@
   }
 
   /*
-   * Engraved field — a single-ink motif, not a second palette.
+   * The field behind the glass.
    *
-   * Five stacked layers, every one drawn in `--motif` so the page keeps
-   * exactly the colour each mode defines: concentric arcs radiating from
-   * below the fold, a precise dot lattice, a fine diagonal weave, and two
-   * tonal pools. The pools matter structurally — blurring a perfectly flat
-   * field just returns that flat field, so the glass needs something with
-   * shape behind it to transmit.
+   * Concentric arcs and a woven crosshatch read as blueprint paper — busy,
+   * and dated next to the flat surfaces the rest of the UI uses. This is a
+   * quieter grid: a fine dot lattice for texture, one soft horizon glow for
+   * depth, and a single wide diagonal sweep so the surface has direction
+   * without pattern.
    *
-   * All static gradients: painted once, no animation, no filter cost.
+   * The glow is structural, not decoration — blurring a perfectly flat field
+   * returns that flat field, so the glass needs something with shape behind
+   * it to transmit. Still one ink per mode, so neither theme's colour moves.
    */
   body::before {
     content: '';
@@ -290,46 +291,38 @@
     z-index: -2;
     pointer-events: none;
     background-image:
-      /* Dot lattice — technical, precise, closest to the eye. */
-      radial-gradient(circle at center, hsl(var(--motif) / var(--motif-dot)) 1.15px, transparent 1.15px),
-      /* Diagonal weave, two passes crossing at 90deg. */
-      repeating-linear-gradient(
-        45deg,
-        transparent 0 52px,
-        hsl(var(--motif) / var(--motif-hair)) 52px 53.5px
+      /* Dot lattice — the only repeating element left. */
+      radial-gradient(
+        circle at center,
+        hsl(var(--motif) / var(--motif-dot)) 1px,
+        transparent 1px
       ),
-      repeating-linear-gradient(
-        -45deg,
-        transparent 0 52px,
-        hsl(var(--motif) / var(--motif-hair)) 52px 53.5px
+      /* One broad diagonal sweep, wide enough to read as light rather than
+         as a stripe. */
+      linear-gradient(
+        118deg,
+        transparent 42%,
+        hsl(var(--motif) / var(--motif-hair)) 58%,
+        transparent 74%
       ),
-      /* Arena arcs, anchored off-screen so only the sweep shows. */
-      repeating-radial-gradient(
-        circle at 50% 128%,
-        transparent 0 116px,
-        hsl(var(--motif) / var(--motif-arc)) 116px 118px
+      /* Horizon glow, and a counterweight in the far corner. */
+      radial-gradient(
+        120% 70% at 50% -18%,
+        hsl(var(--motif) / var(--motif-pool)),
+        transparent 60%
       ),
-      /* Tonal depth for the glass to pick up. */
-      radial-gradient(46rem 34rem at 4% -4%, hsl(var(--motif) / var(--motif-pool)), transparent 62%),
-      radial-gradient(42rem 32rem at 100% 104%, hsl(var(--motif) / var(--motif-pool)), transparent 62%);
+      radial-gradient(
+        70% 50% at 88% 108%,
+        hsl(var(--motif) / var(--motif-arc)),
+        transparent 62%
+      );
     background-size:
-      38px 38px,
-      auto,
-      auto,
+      44px 44px,
       auto,
       auto,
       auto;
-    background-repeat: repeat, repeat, repeat, no-repeat, no-repeat, no-repeat;
+    background-repeat: repeat, no-repeat, no-repeat, no-repeat;
   }
-
-  /*
-   * Liquid field.
-   *
-   * Five soft blobs in the provider hues, each its own background layer with
-   * its own drift path. Animating background-position per layer lets them
-   * move independently on one element, and the heavy blur melts the overlaps
-   * so they flow into each other rather than sliding past.
-   */
 
   /* Fine grain stops the large gradients from banding and adds tactility. */
   body::after {

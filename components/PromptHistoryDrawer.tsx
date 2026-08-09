@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Loader2, RefreshCw, Trash2 } from 'lucide-react';
+import { Loader2, Plus, RefreshCw, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -19,6 +19,7 @@ interface PromptHistoryDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onLoad: (session: StoredSession) => void;
+  onNewChat: () => void;
 }
 
 const formatWhen = (iso: string) => {
@@ -182,7 +183,12 @@ function HistoryList({ onLoad, onClose }: { onLoad: (s: StoredSession) => void; 
   );
 }
 
-export function PromptHistoryDrawer({ open, onOpenChange, onLoad }: PromptHistoryDrawerProps) {
+export function PromptHistoryDrawer({
+  open,
+  onOpenChange,
+  onLoad,
+  onNewChat,
+}: PromptHistoryDrawerProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/*
@@ -197,12 +203,27 @@ export function PromptHistoryDrawer({ open, onOpenChange, onLoad }: PromptHistor
         since a bare `overflow-hidden` sits in a different tailwind-merge group,
         and `sm:p-0` is needed because `p-0` alone does not cancel `sm:p-6`.
       */}
-      <DialogContent className="fixed inset-y-0 left-0 h-full w-[19rem] max-w-[85vw] max-h-none grid-rows-[auto_auto_1fr] gap-0 overflow-x-hidden overflow-y-hidden rounded-none rounded-r-2xl border-y-0 border-l-0 p-0 sm:p-0 data-[state=open]:animate-slide-in-left">
-        <DialogHeader className="shrink-0 border-b border-border/70 p-4 pr-12">
-          <DialogTitle className="text-base">Chats</DialogTitle>
-          <DialogDescription className="text-xs">
-            Each one is titled by what you asked. Open it to bring that run back into the panes.
+      <DialogContent className="fixed inset-y-0 left-0 h-full w-[16.5rem] max-w-[76vw] sm:w-[19rem] max-h-none grid-rows-[auto_auto_1fr] gap-0 overflow-x-hidden overflow-y-hidden rounded-none rounded-r-2xl border-y-0 border-l-0 p-0 sm:p-0 data-[state=open]:animate-slide-in-left">
+        <DialogHeader className="shrink-0 gap-2 border-b border-border/70 p-3 pr-12">
+          <DialogTitle className="text-[13px]">Chats</DialogTitle>
+          <DialogDescription className="sr-only">
+            Past runs, titled by what you asked. Open one to bring it back into the panes.
           </DialogDescription>
+          {/* Pinned at the top, where every other chat app puts it — it was
+              previously only reachable from the composer, so starting fresh
+              meant hunting for it. */}
+          <Button
+            size="sm"
+            variant="outline"
+            className="w-full justify-start"
+            onClick={() => {
+              onNewChat();
+              onOpenChange(false);
+            }}
+          >
+            <Plus className="size-3.5" />
+            New chat
+          </Button>
         </DialogHeader>
 
         <HistoryList onLoad={onLoad} onClose={() => onOpenChange(false)} />

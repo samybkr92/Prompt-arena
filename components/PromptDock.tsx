@@ -56,7 +56,7 @@ export function PromptDock({
 
   return (
     // Sticky so the composer stays reachable while a phone scrolls the panes.
-    <div className="app-container safe-b safe-x sticky bottom-0 z-20 shrink-0 px-3 pt-2">
+    <div className="app-container safe-b safe-x sticky bottom-0 z-20 shrink-0 px-3 pt-1.5">
       {/* Keeps the blurred `.glass`, unlike the model panes. The dock is
           pinned over content that scrolls beneath it, so the blur is doing
           separation work here rather than decoration. */}
@@ -66,7 +66,7 @@ export function PromptDock({
           type="button"
           onClick={() => setSystemOpen((v) => !v)}
           aria-expanded={systemOpen}
-          className="flex w-full items-center gap-1.5 border-b border-border px-3 py-2.5 text-left text-[11px] text-muted-foreground transition-colors hover:text-foreground sm:py-1.5"
+          className="flex w-full items-center gap-1.5 border-b border-border px-3 py-1.5 text-left text-[11px] text-muted-foreground transition-colors hover:text-foreground"
         >
           <ChevronDown className={cn('size-3 transition-transform', systemOpen && 'rotate-180')} />
           <span className="font-medium">System</span>
@@ -87,7 +87,7 @@ export function PromptDock({
           </div>
         )}
 
-        <div className="p-3">
+        <div className="px-3 py-2.5">
           <Textarea
             value={prompt}
             onChange={(e) => onPromptChange(e.target.value)}
@@ -97,8 +97,8 @@ export function PromptDock({
                 ? 'Reply — every model keeps its own thread…'
                 : 'Ask every model the same thing…'
             }
-            rows={2}
-            className="max-h-48 min-h-[3rem] border-0 bg-transparent py-0 pl-1 pr-0 text-[13px] shadow-none focus-visible:ring-0"
+            rows={1}
+            className="max-h-40 min-h-[1.5rem] resize-none border-0 bg-transparent py-0 pl-1 pr-0 text-[13px] leading-relaxed shadow-none focus-visible:ring-0"
           />
 
           {refineError && (
@@ -107,7 +107,7 @@ export function PromptDock({
             </p>
           )}
 
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
             <div className="flex items-center gap-2">
               <span className="text-[11px] text-muted-foreground">temp</span>
               <Slider
