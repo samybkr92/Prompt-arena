@@ -186,25 +186,22 @@ export function PromptHistoryDrawer({ open, onOpenChange, onLoad }: PromptHistor
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/*
-        Stays `relative` so it inherits the base shell's flex centering — the
-        same centred glass panel as the API-keys dialog on phone, tablet and
-        desktop alike, rather than a slab docked to one edge.
+        A sidebar, not a centred modal.
 
-        `h-[70dvh]` gives the list a definite height to scroll inside; without
-        it the panel would grow with its content and the `1fr` list row would
-        have nothing to size against. The explicit axis-level `overflow-*`
-        utilities are what actually override the base's `overflow-x-hidden`
-        and `overflow-y-auto` — a bare `overflow-hidden` sits in a different
-        tailwind-merge group and would leave the base's `overflow-y-auto`
-        live, giving the panel a second scrollbar outside the list. `sm:p-0`
-        is needed for the same reason: `p-0` alone does not cancel the base's
-        responsive `sm:p-6`.
+        Chats are something you move between while working, so this docks to
+        the left edge full height and slides in — a dialog in the middle of the
+        arena covers the panes you are comparing and has to be dismissed before
+        you can look at anything. `fixed` escapes the base shell's flex
+        centring; the explicit axis-level `overflow-*` utilities are what
+        actually override the base's `overflow-x-hidden` / `overflow-y-auto`,
+        since a bare `overflow-hidden` sits in a different tailwind-merge group,
+        and `sm:p-0` is needed because `p-0` alone does not cancel `sm:p-6`.
       */}
-      <DialogContent className="h-[70dvh] max-w-md grid-rows-[auto_auto_1fr] gap-0 overflow-x-hidden overflow-y-hidden p-0 sm:p-0">
+      <DialogContent className="fixed inset-y-0 left-0 h-full w-[19rem] max-w-[85vw] max-h-none grid-rows-[auto_auto_1fr] gap-0 overflow-x-hidden overflow-y-hidden rounded-none rounded-r-2xl border-y-0 border-l-0 p-0 sm:p-0 data-[state=open]:animate-slide-in-left">
         <DialogHeader className="shrink-0 border-b border-border/70 p-4 pr-12">
-          <DialogTitle className="text-base">Run history</DialogTitle>
+          <DialogTitle className="text-base">Chats</DialogTitle>
           <DialogDescription className="text-xs">
-            Saved benchmark runs. Loading one restores every pane for comparison.
+            Each one is titled by what you asked. Open it to bring that run back into the panes.
           </DialogDescription>
         </DialogHeader>
 
