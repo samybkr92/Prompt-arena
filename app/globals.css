@@ -146,10 +146,13 @@
   --motif-dot: 0.17;
   --motif-hair: 0.06;
   --motif-pool: 0.09;
-  /* Dark specks on a bright field carry further, so they are pulled back. */
-  --star-far: 0.1;
-  --star-mid: 0.17;
-  --star-near: 0.3;
+  /* Pulled back from the dark mode's values on the theory that dark specks
+     on a bright field carry further — they do not. The grey field is 66%
+     light, so a 0.1 speck landed ~15 RGB steps off it and disappeared. These
+     match the dark mode's separation instead of undercutting it. */
+  --star-far: 0.2;
+  --star-mid: 0.34;
+  --star-near: 0.6;
 }
 
 /* Gloss layer: light pooling on the top face is what makes a surface read as
