@@ -285,7 +285,15 @@
       left and right while reading. Reserving the gutter keeps the layout width
       constant whether the bar is there or not.
     */
-    scrollbar-gutter: stable;
+    /*
+      Desktop only. Phones and tablets draw scrollbars as overlays that take
+      no layout space, so reserving a gutter there just carves a permanent
+      empty strip down the right edge and squeezes the content — the shift
+      this prevents cannot happen on those devices in the first place.
+    */
+    @media (hover: hover) and (pointer: fine) {
+      scrollbar-gutter: stable;
+    }
   }
 
   body {
