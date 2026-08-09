@@ -136,11 +136,19 @@ re-entering keys, nothing worse.
    DATABASE_URL="postgresql://postgres.abc:PASSWORD@aws-0-eu-west-3.pooler.supabase.com:5432/postgres"
    ```
 
-4. Create the tables and confirm they are readable through that exact URL:
+4. Create the tables, lock them down, and confirm they are readable through that exact URL:
 
    ```bash
    npm run db:setup
    ```
+
+   The lock-down step matters on Supabase specifically. It publishes the `public`
+   schema over PostgREST, reachable with the project's anon key — a key meant to be
+   public. Left as Prisma creates them, these tables are readable and writable by
+   anyone holding it. `db:setup` enables row-level security with no policies, which
+   closes that path entirely while the app is unaffected: it connects over Postgres
+   as the table owner, and owners bypass RLS. Run `npm run db:harden` alone to
+   re-apply it after any `prisma db push`.
 
 5. Add the same `DATABASE_URL` in Vercel → Settings → Environment Variables, and redeploy.
 
