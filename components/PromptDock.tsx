@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ArrowUp, ChevronDown, Loader2, Sparkles, Square } from 'lucide-react';
+import { ArrowUp, ChevronDown, Loader2, Plus, Sparkles, Square } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -124,17 +124,32 @@ export function PromptDock({
               </span>
             </div>
 
-            {/* Negative margin keeps the visual weight while giving the tap
-                target a finger-sized hit area on touch screens. */}
-            <button
-              type="button"
-              onClick={onClear}
-              disabled={isRunning || (!prompt && !systemPrompt && turns === 0)}
-              title={turns > 0 ? 'Start a new conversation' : 'Clear the prompt'}
-              className="-mx-2 -my-2 px-2 py-2 text-[11px] text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
-            >
-              {turns > 0 ? 'New chat' : 'Clear'}
-            </button>
+            {/* A real button once a thread exists, not a muted text link.
+                As one it sat beside the temperature slider at 11px and went
+                unnoticed — the only way out of a conversation should not be
+                the least visible control in the row. */}
+            {turns > 0 ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onClear}
+                disabled={isRunning}
+                title="Clear every pane and start a new conversation"
+              >
+                <Plus className="size-3.5" />
+                New chat
+              </Button>
+            ) : (
+              <button
+                type="button"
+                onClick={onClear}
+                disabled={isRunning || (!prompt && !systemPrompt)}
+                title="Clear the prompt"
+                className="-mx-2 -my-2 px-2 py-2 text-[11px] text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+              >
+                Clear
+              </button>
+            )}
 
             <div className="ml-auto flex items-center gap-1.5">
               <Button
