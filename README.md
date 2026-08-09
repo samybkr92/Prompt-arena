@@ -110,10 +110,15 @@ Keys can come from either side:
 
 ---
 
-## Key sync across devices (optional)
+## Accounts (optional)
 
 Keys live in `localStorage`, so they persist across redeploys but not across devices. With a
-database configured, the API-keys dialog offers to carry them over.
+database configured, **Sign in** appears on the landing page and in the arena header.
+
+There is no password stored on any server. Creating an account seals this device's keys under a
+passphrase and uploads the ciphertext; signing in fetches that blob and unseals it locally.
+Signing out clears the session *and* the keys, so an account left open on a shared machine does
+not hand the next person working credentials.
 
 It is end-to-end encrypted. Keys are sealed **in the browser** under a passphrase before upload
 — `PBKDF2` (310k iterations) derives an AES-GCM key that never leaves the device — so the server

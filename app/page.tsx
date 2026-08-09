@@ -12,6 +12,7 @@ import {
   Zap,
 } from 'lucide-react';
 
+import { AccountButton } from '@/components/AccountButton';
 import { ThemeSwitcher } from '@/components/ThemeSwitcher';
 import { PROVIDER_KEYS, PROVIDERS } from '@/types';
 
@@ -94,6 +95,7 @@ export default function LandingPage() {
             >
               Features
             </a>
+            <AccountButton />
             <Link
               href="/arena"
               className="sheen inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-[13px] font-medium text-primary-foreground transition-opacity hover:opacity-90"
@@ -133,9 +135,7 @@ export default function LandingPage() {
               Open the arena
               <ArrowRight className="size-4" />
             </Link>
-            <span className="text-[12px] text-muted-foreground">
-              No account. Bring your own keys.
-            </span>
+            <AccountButton variant="hero" />
           </div>
 
           {/* Provider strip */}

@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 
+import { AccountDialog } from '@/components/AccountDialog';
 import { ApiKeyModal } from '@/components/ApiKeyModal';
 import { ModelGrid } from '@/components/ModelGrid';
 import { Navbar } from '@/components/Navbar';
@@ -34,6 +35,7 @@ export default function Page() {
 
   const [apiKeysOpen, setApiKeysOpen] = React.useState(false);
   const [historyOpen, setHistoryOpen] = React.useState(false);
+  const [accountOpen, setAccountOpen] = React.useState(false);
 
   const [isRefining, setIsRefining] = React.useState(false);
   const [refineError, setRefineError] = React.useState<string | null>(null);
@@ -172,6 +174,7 @@ export default function Page() {
         providersWithUserKey={providersWithUserKey}
         onOpenApiKeys={() => setApiKeysOpen(true)}
         onOpenHistory={() => setHistoryOpen(true)}
+        onOpenAccount={() => setAccountOpen(true)}
         disabled={isRunning}
       />
 
@@ -204,6 +207,7 @@ export default function Page() {
       />
 
       <ApiKeyModal open={apiKeysOpen} onOpenChange={setApiKeysOpen} />
+      <AccountDialog open={accountOpen} onOpenChange={setAccountOpen} />
       <PromptHistoryDrawer
         open={historyOpen}
         onOpenChange={setHistoryOpen}

@@ -1,9 +1,10 @@
 'use client';
 
-import { History, KeyRound } from 'lucide-react';
+import { History, KeyRound, LogIn, LogOut } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { ThemeSwitcher } from '@/components/ThemeSwitcher';
+import { useAccount } from '@/hooks/useAccount';
 import { cn } from '@/lib/utils';
 import { PROVIDER_KEYS, PROVIDERS, type ProviderKey } from '@/types';
 
@@ -13,6 +14,7 @@ interface NavbarProps {
   providersWithUserKey: ProviderKey[];
   onOpenApiKeys: () => void;
   onOpenHistory: () => void;
+  onOpenAccount: () => void;
   disabled?: boolean;
 }
 
@@ -22,8 +24,11 @@ export function Navbar({
   providersWithUserKey,
   onOpenApiKeys,
   onOpenHistory,
+  onOpenAccount,
   disabled = false,
 }: NavbarProps) {
+  const { email, signedIn, signOut } = useAccount();
+
   return (
     <header className="sticky top-0 z-30 border-b border-border/70 bg-background/60 backdrop-blur-md">
       {/*
@@ -99,6 +104,26 @@ export function Navbar({
             <KeyRound className="size-4" />
             <span className="sr-only">API keys</span>
           </Button>
+
+          {/* Signed in shows the address, so it is obvious whose keys are
+              loaded on a shared machine. */}
+          {signedIn ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={signOut}
+              title={`Sign out of ${email} — removes these keys from this device`}
+              className="max-w-[9rem] min-w-0"
+            >
+              <LogOut className="size-3.5 shrink-0" />
+              <span className="truncate">{email}</span>
+            </Button>
+          ) : (
+            <Button variant="ghost" size="sm" onClick={onOpenAccount} title="Sign in">
+              <LogIn className="size-3.5 shrink-0" />
+              Sign in
+            </Button>
+          )}
         </div>
       </div>
     </header>
