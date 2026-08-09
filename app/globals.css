@@ -274,6 +274,18 @@
 
   html {
     -webkit-text-size-adjust: 100%;
+    /*
+      Reserve the scrollbar track at all times.
+
+      Without it the viewport widens by the scrollbar's width the moment a page
+      stops overflowing, and every centred element — the header, the pane grid,
+      the composer, the background's own gradients — jumps sideways by ~15px.
+      It fired constantly here: answers streaming in change the page height, so
+      the bar appeared and vanished mid-run and the whole interface shifted
+      left and right while reading. Reserving the gutter keeps the layout width
+      constant whether the bar is there or not.
+    */
+    scrollbar-gutter: stable;
   }
 
   body {
