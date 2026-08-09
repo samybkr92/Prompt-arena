@@ -99,14 +99,7 @@ export default function LandingPage() {
               Features
             </a>
             <AccountButton />
-            <Link
-              href="/arena"
-              className="sheen inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground transition-opacity hover:opacity-90 sm:px-4"
-            >
-              <span className="hidden sm:inline">Open the arena</span>
-              <span className="sm:hidden">Arena</span>
-              <ArrowRight className="size-3.5 shrink-0" />
-            </Link>
+
           </div>
         </nav>
       </header>
