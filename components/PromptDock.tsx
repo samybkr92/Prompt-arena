@@ -23,6 +23,8 @@ interface PromptDockProps {
   isRefining: boolean;
   refineError: string | null;
   selectedCount: number;
+  /** Turns already exchanged, so the composer can say it is continuing one. */
+  turns: number;
 }
 
 export function PromptDock({
@@ -40,6 +42,7 @@ export function PromptDock({
   isRefining,
   refineError,
   selectedCount,
+  turns,
 }: PromptDockProps) {
   const [systemOpen, setSystemOpen] = React.useState(false);
   const canRun = Boolean(prompt.trim()) && selectedCount > 0 && !isRunning;
@@ -89,7 +92,11 @@ export function PromptDock({
             value={prompt}
             onChange={(e) => onPromptChange(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask every model the same thing…"
+            placeholder={
+              turns > 0
+                ? 'Reply — every model keeps its own thread…'
+                : 'Ask every model the same thing…'
+            }
             rows={2}
             className="max-h-48 min-h-[3rem] border-0 bg-transparent py-0 pl-1 pr-0 text-[13px] shadow-none focus-visible:ring-0"
           />
@@ -122,10 +129,11 @@ export function PromptDock({
             <button
               type="button"
               onClick={onClear}
-              disabled={isRunning || (!prompt && !systemPrompt)}
+              disabled={isRunning || (!prompt && !systemPrompt && turns === 0)}
+              title={turns > 0 ? 'Start a new conversation' : 'Clear the prompt'}
               className="-mx-2 -my-2 px-2 py-2 text-[11px] text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
             >
-              Clear
+              {turns > 0 ? 'New chat' : 'Clear'}
             </button>
 
             <div className="ml-auto flex items-center gap-1.5">

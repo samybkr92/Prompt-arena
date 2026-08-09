@@ -238,7 +238,13 @@ export const PROVIDERS: Record<ProviderKey, ProviderMeta> = {
     baseUrlKey: 'google_base_url',
     customModelKey: 'google_custom_model',
     accent: '217 91% 60%',
-    apiStyle: 'google',
+    // Google publishes an OpenAI-compatible endpoint, and using it removes the
+    // last bespoke streaming client besides Anthropic's. The dedicated SDK was
+    // also failing mid-stream with "Failed to parse stream" — it could not read
+    // the newer response format, aborting runs that had already produced text.
+    apiStyle: 'openai',
+    nativeBaseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    streamUsage: true,
     cost: 'free',
     vendorPrefix: 'google/',
     consoleUrl: 'https://aistudio.google.com/app/apikey',
@@ -386,8 +392,23 @@ export interface SessionEvent {
 /*                              Request payloads                               */
 /* -------------------------------------------------------------------------- */
 
+/** One turn of a pane's conversation. */
+export interface ChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
 export interface StreamCompareRequest {
   prompt: string;
+  /**
+   * Prior turns per pane, so a run continues the conversation.
+   *
+   * Kept per provider rather than as one shared transcript because each model
+   * wrote its own replies — feeding Claude's answer to Gemini as if Gemini had
+   * said it would corrupt the comparison. The user turns are common; the
+   * assistant turns are not.
+   */
+  histories?: Partial<Record<ProviderKey, ChatTurn[]>>;
   systemPrompt?: string;
   temperature?: number;
   selectedProviders?: ProviderKey[];

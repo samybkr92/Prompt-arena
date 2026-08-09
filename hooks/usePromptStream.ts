@@ -6,6 +6,7 @@ import { saveLocalSession } from '@/lib/localHistory';
 import {
   emptyProviderState,
   PROVIDER_KEYS,
+  type ChatTurn,
   type CustomEndpoint,
   type ProviderKey,
   type ProviderState,
@@ -142,6 +143,15 @@ export const usePromptStream = () => {
     [patch],
   );
 
+  /**
+   * Prior turns per pane, so a run continues rather than starting over.
+   *
+   * A ref, not state: it is read when a run starts and written when one ends,
+   * and nothing renders from it — holding it in state would re-render every
+   * pane on each completed turn for no visible gain.
+   */
+  const historiesRef = useRef<Partial<Record<ProviderKey, ChatTurn[]>>>({});
+
   const startStream = useCallback(
     async ({
       prompt,
@@ -179,6 +189,7 @@ export const usePromptStream = () => {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             prompt,
+            histories: historiesRef.current,
             systemPrompt,
             temperature,
             selectedProviders,
@@ -244,6 +255,23 @@ export const usePromptStream = () => {
         }
       } finally {
         setAll((s) => (s.isStreaming ? { ...s, isStreaming: false } : s));
+
+        /*
+          Append the turn per pane, so the next run continues the thread.
+          Only panes that actually produced text are recorded — appending a
+          failed turn would leave a user message with no reply, which some
+          providers reject outright on the following request.
+        */
+        for (const provider of selectedProviders) {
+          const answer = stateRef.current[provider]?.text?.trim();
+          if (!answer) continue;
+          historiesRef.current[provider] = [
+            ...(historiesRef.current[provider] ?? []),
+            { role: 'user', content: prompt },
+            { role: 'assistant', content: answer },
+          ];
+        }
+
         setIsRunning(false);
         abortControllerRef.current = null;
         // Mirror every finished run into localStorage so the drawer still has
@@ -266,8 +294,10 @@ export const usePromptStream = () => {
     setIsRunning(false);
   }, [setAll]);
 
+  /** New chat: clears the panes and the conversation behind them. */
   const resetStreams = useCallback(() => {
     stateRef.current = initialStreams();
+    historiesRef.current = {};
     flushNow();
     setSessionId(null);
   }, [flushNow]);
@@ -275,6 +305,7 @@ export const usePromptStream = () => {
   /** Rehydrate the arena from a persisted run so history is directly comparable. */
   const loadSession = useCallback(
     (session: StoredSession) => {
+      historiesRef.current = {};
       const next = initialStreams();
       for (const response of session.responses) {
         if (!PROVIDER_KEYS.includes(response.provider)) continue;
@@ -296,5 +327,16 @@ export const usePromptStream = () => {
     [flushNow],
   );
 
-  return { streams, isRunning, sessionId, startStream, stopStream, resetStreams, loadSession };
+  const turnCount = () => Object.values(historiesRef.current)[0]?.length ?? 0;
+
+  return {
+    streams,
+    isRunning,
+    sessionId,
+    startStream,
+    stopStream,
+    resetStreams,
+    loadSession,
+    turnCount,
+  };
 };

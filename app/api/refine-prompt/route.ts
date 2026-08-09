@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import OpenAI from 'openai';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -43,23 +43,23 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
-
-    const result = await model.generateContent({
-      contents: [
-        {
-          role: 'user',
-          parts: [
-            { text: REFINER_SYSTEM_PROMPT },
-            { text: `Raw Prompt: "${rawPrompt}"` },
-          ],
-        },
-      ],
-      generationConfig: { temperature: 0.4 },
+    // Google's OpenAI-compatible endpoint, same as the Gemini pane uses — one
+    // client for both rather than a second SDK for a single call.
+    const gemini = new OpenAI({
+      apiKey,
+      baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai',
     });
 
-    const refinedPrompt = result.response.text().trim();
+    const result = await gemini.chat.completions.create({
+      model: 'gemini-2.5-flash',
+      temperature: 0.4,
+      messages: [
+        { role: 'system', content: REFINER_SYSTEM_PROMPT },
+        { role: 'user', content: `Raw Prompt: "${rawPrompt}"` },
+      ],
+    });
+
+    const refinedPrompt = (result.choices[0]?.message?.content ?? '').trim();
 
     if (!refinedPrompt) {
       return NextResponse.json(

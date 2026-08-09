@@ -45,8 +45,10 @@ export default function Page() {
   // Pushes later key changes back to the account, so it never goes stale.
   useVaultSync();
   const catalog = useModelCatalog(keys, endpoints);
-  const { streams, isRunning, startStream, stopStream, resetStreams, loadSession } =
+  const { streams, isRunning, startStream, stopStream, resetStreams, loadSession, turnCount } =
     usePromptStream();
+  // Re-read after each run so the composer can switch to "New chat".
+  const [turns, setTurns] = React.useState(0);
 
   const providersWithUserKey = React.useMemo(
     () => PROVIDER_KEYS.filter((p) => Boolean(keys[p])),
@@ -87,6 +89,8 @@ export default function Page() {
   }, [selectedModels, endpoints]);
 
   const handleRun = React.useCallback(() => {
+    // Sending clears the box, the way a chat composer behaves.
+    setPrompt('');
     void startStream({
       prompt,
       systemPrompt,
@@ -95,8 +99,9 @@ export default function Page() {
       selectedModels: effectiveModels,
       customApiKeys: keys,
       customEndpoints: endpoints,
-    });
+    }).then(() => setTurns(turnCount()));
   }, [
+    turnCount,
     effectiveModels,
     endpoints,
     keys,
@@ -112,6 +117,7 @@ export default function Page() {
     setSystemPrompt('');
     setRefineError(null);
     resetStreams();
+    setTurns(0);
   }, [resetStreams]);
 
   const handleRefine = React.useCallback(async () => {
@@ -207,6 +213,7 @@ export default function Page() {
         isRefining={isRefining}
         refineError={refineError}
         selectedCount={selectedProviders.length}
+        turns={turns}
       />
 
       <ApiKeyModal open={apiKeysOpen} onOpenChange={setApiKeysOpen} />

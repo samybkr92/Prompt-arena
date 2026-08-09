@@ -1,7 +1,6 @@
 import { NextRequest } from 'next/server';
 import OpenAI from 'openai';
 import Anthropic from '@anthropic-ai/sdk';
-import { GoogleGenerativeAI } from '@google/generative-ai';
 
 import { getPrisma, isDatabaseConfigured } from '@/lib/prisma';
 import { approximateTokens, deriveSessionTitle, PROVIDER_ENV_VAR } from '@/lib/telemetry';
@@ -61,6 +60,7 @@ export async function POST(req: NextRequest) {
 
   const {
     prompt,
+    histories = {},
     systemPrompt,
     temperature: rawTemperature = 0.7,
     selectedProviders = [...PROVIDER_KEYS],
@@ -79,6 +79,20 @@ export async function POST(req: NextRequest) {
 
   const temperature = clampTemperature(rawTemperature);
   const system = systemPrompt?.trim() ? systemPrompt.trim() : undefined;
+
+  /**
+   * The conversation a pane sees: its own prior turns, then the new prompt.
+   * Trimmed to the most recent turns so a long thread cannot outgrow the
+   * context window or quietly inflate every request's cost.
+   */
+  const MAX_HISTORY_TURNS = 20;
+  const conversationFor = (p: ProviderKey) => {
+    const prior = (histories[p] ?? [])
+      .filter((t) => t && typeof t.content === 'string' && t.content.trim())
+      .slice(-MAX_HISTORY_TURNS)
+      .map((t) => ({ role: t.role, content: t.content }));
+    return [...prior, { role: 'user' as const, content: prompt }];
+  };
 
   const providers = selectedProviders.filter(
     (p): p is ProviderKey => p in PROVIDERS,
@@ -270,7 +284,7 @@ export async function POST(req: NextRequest) {
               temperature,
               messages: [
                 ...(system ? [{ role: 'system' as const, content: system }] : []),
-                { role: 'user' as const, content: prompt },
+                ...conversationFor(provider),
               ],
               stream: true,
               max_tokens: MAX_OUTPUT_TOKENS,
@@ -299,13 +313,14 @@ export async function POST(req: NextRequest) {
       const streamOpenAI = () =>
         runProvider('openai', async ({ model, apiKey, onFirstToken, onText, setUsage }) => {
           const openai = new OpenAI({ apiKey });
+          const provider: ProviderKey = 'openai';
           const res = await openai.chat.completions.create(
             {
               model,
               temperature,
               messages: [
                 ...(system ? [{ role: 'system' as const, content: system }] : []),
-                { role: 'user' as const, content: prompt },
+                ...conversationFor(provider),
               ],
               stream: true,
               max_tokens: MAX_OUTPUT_TOKENS,
@@ -344,7 +359,7 @@ export async function POST(req: NextRequest) {
               max_tokens: 4096,
               temperature,
               ...(system ? { system } : {}),
-              messages: [{ role: 'user' as const, content: prompt }],
+              messages: conversationFor('anthropic'),
             },
             { signal: abortController.signal },
           );
@@ -358,43 +373,10 @@ export async function POST(req: NextRequest) {
           setUsage(final.usage?.input_tokens ?? 0, final.usage?.output_tokens ?? 0);
         });
 
-      /* ------------------------------ 3. Google ----------------------------- */
-      const streamGoogle = () =>
-        runProvider('google', async ({ model, apiKey, onFirstToken, onText, setUsage }) => {
-          const genAI = new GoogleGenerativeAI(apiKey);
-          const generativeModel = genAI.getGenerativeModel({
-            model,
-            ...(system ? { systemInstruction: system } : {}),
-          });
-
-          const res = await generativeModel.generateContentStream(
-            {
-              contents: [{ role: 'user', parts: [{ text: prompt }] }],
-              generationConfig: { temperature },
-            },
-            { signal: abortController.signal },
-          );
-
-          for await (const chunk of res.stream) {
-            if (abortController.signal.aborted) break;
-            const text = chunk.text();
-            if (text) {
-              onFirstToken();
-              onText(text);
-            }
-          }
-
-          const aggregate = await res.response;
-          setUsage(
-            aggregate.usageMetadata?.promptTokenCount ?? 0,
-            aggregate.usageMetadata?.candidatesTokenCount ?? 0,
-          );
-        });
-
       /*
-        Every remaining provider — DeepSeek, Perplexity, Mistral, Cohere, Groq —
-        exposes an OpenAI-compatible chat-completions endpoint, so they need no
-        client of their own. Only the host differs, which the registry supplies.
+        Every provider but Anthropic — including Gemini — exposes an
+        OpenAI-compatible chat-completions endpoint, so they need no client of
+        their own. Only the host differs, which the registry supplies.
       */
       const tasks = providers.map((provider) => {
         const endpoint = endpointFor(provider);
@@ -404,8 +386,6 @@ export async function POST(req: NextRequest) {
         switch (PROVIDERS[provider].apiStyle) {
           case 'anthropic':
             return streamAnthropic();
-          case 'google':
-            return streamGoogle();
           default:
             return provider === 'openai'
               ? streamOpenAI()
