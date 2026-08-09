@@ -108,8 +108,15 @@ export function PromptDock({
           )}
 
           <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] text-muted-foreground">temp</span>
+            {/* "temp" alone meant nothing to anyone who has not used an API.
+                The tooltip says what moving it actually does. */}
+            <div
+              className="flex items-center gap-2"
+              title={`Temperature ${temperature.toFixed(1)} — how much each model varies its wording. Low keeps answers focused and repeatable; high makes them more creative and less predictable. Applied identically to every model.`}
+            >
+              <span className="text-[11px] text-muted-foreground">
+                {temperature <= 0.3 ? 'focused' : temperature >= 0.8 ? 'creative' : 'balanced'}
+              </span>
               <Slider
                 value={[temperature]}
                 onValueChange={([value]) => onTemperatureChange(value)}
