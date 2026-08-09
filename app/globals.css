@@ -294,6 +294,18 @@
     @media (hover: hover) and (pointer: fine) {
       scrollbar-gutter: stable;
     }
+
+    /*
+      Vertical movement only. `clip` rather than `hidden` because `hidden`
+      makes this a scroll container, which breaks the sticky header and the
+      sticky composer; `clip` refuses the sideways scroll without creating
+      one.
+    */
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
   }
 
   body {

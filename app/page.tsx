@@ -181,8 +181,8 @@ export default function LandingPage() {
 
           <div className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map(({ icon: Icon, title, body }) => (
-              <article key={title} className="pane glass-flat glass-edge relative p-5">
-                <Icon className="size-4 text-foreground/70" />
+              <article key={title} className="pane glass-flat glass-edge relative p-5 text-center">
+                <Icon className="mx-auto size-4 text-foreground/70" />
                 <h3 className="mt-3.5 text-[14px] font-semibold tracking-tight">{title}</h3>
                 <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">{body}</p>
               </article>
@@ -198,7 +198,7 @@ export default function LandingPage() {
 
           <ol className="mt-12 grid gap-3 md:grid-cols-3">
             {STEPS.map(({ n, title, body }) => (
-              <li key={n} className="pane glass-flat glass-edge relative p-5">
+              <li key={n} className="pane glass-flat glass-edge relative p-5 text-center">
                 <span className="font-mono text-[11px] text-muted-foreground">{n}</span>
                 <h3 className="mt-2 text-[14px] font-semibold tracking-tight">{title}</h3>
                 <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">{body}</p>
@@ -232,12 +232,12 @@ export default function LandingPage() {
       </main>
 
       {/* ------------------------------- Footer ------------------------------- */}
-      <footer className="safe-x safe-b border-t border-border/60">
+      <footer className="safe-x safe-b border-t border-border/60 text-center">
         <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-3 px-4 py-8 text-[12px] text-muted-foreground sm:flex-row">
           <span>
             <span className="brand-gradient font-semibold">PromptArena</span>
           </span>
-          <div className="flex items-center gap-5 sm:ml-auto">
+          <div className="flex items-center gap-5">
             <Link href="/arena" className="transition-colors hover:text-foreground">
               Arena
             </Link>
