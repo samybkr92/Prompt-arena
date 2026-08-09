@@ -35,7 +35,7 @@ export function Navbar({
         Phone: brand + actions on one row, provider pills wrap to a second.
         sm+: everything on a single row.
       */}
-      <div className="app-container safe-x flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 xl:h-14 xl:flex-nowrap xl:gap-4 xl:py-0">
+      <div className="app-container safe-x flex flex-wrap items-center justify-center gap-x-3 gap-y-2 px-3 py-2 xl:h-14 xl:flex-nowrap xl:justify-start xl:gap-4 xl:py-0">
         <h1 className="shrink-0 select-none text-[15px] font-semibold tracking-[-0.02em] sm:text-[16px]">
           <span className="brand-gradient">PromptArena</span>
           <span className="ml-1.5 hidden text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground xs:inline sm:inline">
@@ -58,8 +58,12 @@ export function Navbar({
             their own, and with the brand and action buttons beside them a
             single row does not fit until about 1050px. At `sm` the row simply
             scrolled again, hiding chips on tablets exactly as it did on phones.
+
+            `justify-center` because wrapped rows are ragged by default: with
+            eight chips over three lines the last one held a single pill hard
+            against the left edge with ~300px of space beside it.
           */
-          className="order-3 flex w-full min-w-0 flex-wrap items-center gap-1 pb-0.5 xl:order-none xl:w-auto xl:flex-1 xl:flex-nowrap xl:overflow-x-auto xl:pb-0 scrollbar-thin"
+          className="order-3 flex w-full min-w-0 flex-wrap items-center justify-center gap-1 pb-0.5 xl:order-none xl:w-auto xl:flex-1 xl:flex-nowrap xl:justify-start xl:overflow-x-auto xl:pb-0 scrollbar-thin"
         >
           {PROVIDER_KEYS.map((provider) => {
             const meta = PROVIDERS[provider];
@@ -99,7 +103,7 @@ export function Navbar({
           })}
         </div>
 
-        <div className="ml-auto flex shrink-0 items-center gap-1 sm:ml-0 sm:gap-1.5">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 xl:ml-auto">
           <ThemeSwitcher />
           <Button variant="ghost" size="icon" onClick={onOpenHistory} title="Run history">
             <History className="size-4" />
