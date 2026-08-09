@@ -1,6 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, Columns3 } from 'lucide-react';
+import {
+  ArrowRight,
+  Clock,
+  Coins,
+  Columns3,
+  KeyRound,
+  Layers,
+  ShieldCheck,
+  Sparkles,
+  Zap,
+} from 'lucide-react';
 
 import { AccountButton } from '@/components/AccountButton';
 import { ThemeSwitcher } from '@/components/ThemeSwitcher';
@@ -16,16 +26,60 @@ export const metadata: Metadata = {
 /* Static server component — no client JS, so the landing page is fully
    indexable and ships nothing to the browser but markup and CSS. */
 
-/*
- * A single screen that does not scroll.
- *
- * The page carried ~3400px of sections below the fold, so it moved under the
- * thumb on a phone. The arena is what this exists to open, and everything
- * needed to do that now fits above the fold.
- */
+const FEATURES = [
+  {
+    icon: Columns3,
+    title: 'Eight models, one prompt',
+    body: 'The same prompt, system message and temperature go to every provider simultaneously. No tab-switching, no copy-paste, no drift between runs.',
+  },
+  {
+    icon: Zap,
+    title: 'Real streaming, not polling',
+    body: 'A single Server-Sent Events connection multiplexes every response. Tokens appear as they are generated, exactly as each provider emits them.',
+  },
+  {
+    icon: Clock,
+    title: 'Latency you can trust',
+    body: 'Time-to-first-token and total duration are measured server-side per provider, so the comparison reflects the model rather than your network.',
+  },
+  {
+    icon: Coins,
+    title: 'Token and cost telemetry',
+    body: 'Prompt and output tokens come from each provider’s own usage payload, priced against current list rates. See what a prompt actually costs before you ship it.',
+  },
+  {
+    icon: Sparkles,
+    title: 'Prompt refiner',
+    body: 'Turn a rough idea into a structured prompt — role, context, requirements, output format — then benchmark the improved version against the original.',
+  },
+  {
+    icon: Layers,
+    title: 'One key unlocks ChatGPT + Claude',
+    body: 'OpenAI and Anthropic have no free tier. Paste a single OpenRouter key and both panes start working instead of needing two separate paid accounts.',
+  },
+];
+
+const STEPS = [
+  {
+    n: '01',
+    title: 'Add your keys',
+    body: 'Paste a key per provider — four of the eight are free. They are written to your browser’s localStorage and sent only with your own requests.',
+  },
+  {
+    n: '02',
+    title: 'Write one prompt',
+    body: 'Set an optional system message and temperature. Both apply identically to every selected model so the test stays fair.',
+  },
+  {
+    n: '03',
+    title: 'Compare and keep',
+    body: 'Watch them all stream in parallel, then copy, download, or reload any past run from history.',
+  },
+];
+
 export default function LandingPage() {
   return (
-    <div className="flex h-dvh flex-col overflow-hidden">
+    <div className="flex min-h-dvh flex-col">
       {/* ------------------------------- Header ------------------------------ */}
       <header className="sticky top-0 z-30 border-b border-border/60 backdrop-blur-md">
         <nav className="safe-x mx-auto flex h-14 w-full max-w-6xl items-center gap-4 px-4">
@@ -116,7 +170,86 @@ export default function LandingPage() {
           </div>
         </section>
 
+        {/* ------------------------------ Features ----------------------------- */}
+        <section id="features" className="scroll-mt-20 py-14 sm:py-20">
+          <h2 className="text-center text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">
+            What you get
+          </h2>
+          <p className="mx-auto mt-3 max-w-lg text-center text-[14px] text-muted-foreground">
+            Every number on screen is measured, not estimated.
+          </p>
+
+          <div className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURES.map(({ icon: Icon, title, body }) => (
+              <article key={title} className="pane glass-flat glass-edge relative p-5">
+                <Icon className="size-4 text-foreground/70" />
+                <h3 className="mt-3.5 text-[14px] font-semibold tracking-tight">{title}</h3>
+                <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">{body}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* ------------------------------ How it works -------------------------- */}
+        <section className="py-14 sm:py-20">
+          <h2 className="text-center text-2xl font-semibold tracking-[-0.02em] sm:text-3xl">
+            How it works
+          </h2>
+
+          <ol className="mt-12 grid gap-3 md:grid-cols-3">
+            {STEPS.map(({ n, title, body }) => (
+              <li key={n} className="pane glass-flat glass-edge relative p-5">
+                <span className="font-mono text-[11px] text-muted-foreground">{n}</span>
+                <h3 className="mt-2 text-[14px] font-semibold tracking-tight">{title}</h3>
+                <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">{body}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* -------------------------------- Privacy ---------------------------- */}
+        <section className="py-14 sm:py-20">
+          <div className="pane glass-flat glass-edge relative mx-auto max-w-3xl p-7 text-center sm:p-10">
+            <ShieldCheck className="mx-auto size-5 text-foreground/70" />
+            <h2 className="mt-4 text-xl font-semibold tracking-[-0.02em] sm:text-2xl">
+              Your keys stay in your browser
+            </h2>
+            <p className="mx-auto mt-3 max-w-lg text-[13px] leading-relaxed text-muted-foreground">
+              Keys are held in your browser&apos;s localStorage and attached only to your own
+              benchmark requests, which proxy straight through to each provider. They are never
+              logged, never persisted server-side, and are stripped from any error message before
+              it reaches the screen.
+            </p>
+            <Link
+              href="/arena"
+              className="mt-7 inline-flex h-10 items-center gap-2 rounded-lg border border-border px-5 text-[13px] font-medium transition-colors hover:bg-accent"
+            >
+              <KeyRound className="size-3.5" />
+              Add your keys and run
+            </Link>
+          </div>
+        </section>
       </main>
+
+      {/* ------------------------------- Footer ------------------------------- */}
+      <footer className="safe-x safe-b border-t border-border/60">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-3 px-4 py-8 text-[12px] text-muted-foreground sm:flex-row">
+          <span>
+            <span className="brand-gradient font-semibold">PromptArena</span>
+          </span>
+          <div className="flex items-center gap-5 sm:ml-auto">
+            <Link href="/arena" className="transition-colors hover:text-foreground">
+              Arena
+            </Link>
+            <a href="#features" className="transition-colors hover:text-foreground">
+              Features
+            </a>
+            <Link href="/arena" className="transition-colors hover:text-foreground">
+              Get started
+            </Link>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
