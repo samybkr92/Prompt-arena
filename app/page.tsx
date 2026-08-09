@@ -118,7 +118,7 @@ export default function LandingPage() {
             Eight providers, streamed in parallel
           </span>
 
-          <h1 className="max-w-3xl text-balance text-4xl font-semibold leading-[1.08] tracking-[-0.03em] sm:text-6xl">
+          <h1 className="max-w-4xl text-balance text-5xl font-semibold leading-[1.03] tracking-[-0.035em] sm:text-7xl lg:text-8xl">
             Eight models. <span className="brand-gradient">One prompt.</span>
           </h1>
 
