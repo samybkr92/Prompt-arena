@@ -30,7 +30,13 @@ export function Navbar({
   const { email, name, signedIn, signOut } = useAccount();
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border/70 bg-background/60 backdrop-blur-md">
+    /*
+      No opaque fill: the arena's starfield sits behind everything, and a
+      `bg-background/60` strip painted a flat band across the top of it with a
+      hard seam where the header ended. The blur alone lifts the bar off
+      whatever scrolls under it.
+    */
+    <header className="sticky top-0 z-30 border-b border-border/40 backdrop-blur-xl">
       {/*
         Phone: brand + actions on one row, provider pills wrap to a second.
         sm+: everything on a single row.
