@@ -127,7 +127,7 @@ export function ModelCard({
     const el = scrollRef.current;
     if (!el || !state.isStreaming || !pinnedRef.current) return;
     el.scrollTop = el.scrollHeight;
-  }, [state.text, state.isStreaming]);
+  }, [state.text, state.turns, state.isStreaming]);
 
   React.useEffect(() => {
     if (!copied) return;
@@ -135,10 +135,19 @@ export function ModelCard({
     return () => clearTimeout(t);
   }, [copied]);
 
+  /** The full conversation, so copying mid-thread does not lose everything above. */
+  const transcript = React.useMemo(() => {
+    const parts = state.turns.map((t) =>
+      t.role === 'user' ? `## ${t.content}` : t.content,
+    );
+    if (state.text) parts.push(state.text);
+    return parts.join('\n\n');
+  }, [state.turns, state.text]);
+
   const handleCopy = async () => {
-    if (!state.text) return;
+    if (!transcript) return;
     try {
-      await navigator.clipboard.writeText(state.text);
+      await navigator.clipboard.writeText(transcript);
       setCopied(true);
     } catch {
       // Clipboard API needs a secure context; fall back to a manual selection.
@@ -153,8 +162,8 @@ export function ModelCard({
   };
 
   const handleDownload = () => {
-    if (!state.text) return;
-    const blob = new Blob([state.text], {
+    if (!transcript) return;
+    const blob = new Blob([transcript], {
       type: 'text/markdown;charset=utf-8',
     });
     const url = URL.createObjectURL(blob);
@@ -171,7 +180,7 @@ export function ModelCard({
   const cost = estimateCost(modelId, state.promptTokens, state.outputTokens);
   const tps = tokensPerSecond(state.outputTokens, state.ttft, state.durationMs);
   const hasTelemetry = state.ttft !== null || state.durationMs !== null;
-  const isIdle = !state.isStreaming && !state.text && !state.error;
+  const isIdle = !state.isStreaming && !state.text && !state.error && state.turns.length === 0;
 
   // The live list may not contain the currently-selected id (seed default, or a
   // custom endpoint model) — keep it selectable so the value never silently changes.
@@ -220,7 +229,7 @@ export function ModelCard({
               variant="ghost"
               size="icon-sm"
               onClick={handleCopy}
-              disabled={!state.text}
+              disabled={!transcript}
               title="Copy"
             >
               {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
@@ -230,7 +239,7 @@ export function ModelCard({
               variant="ghost"
               size="icon-sm"
               onClick={handleDownload}
-              disabled={!state.text}
+              disabled={!transcript}
               title="Download .md"
             >
               <Download className="size-3.5" />
@@ -285,7 +294,7 @@ export function ModelCard({
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-3 py-3"
+        className="scrollbar-thin flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-3"
       >
         {state.error && (
           <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-2.5 text-[11px] leading-relaxed text-foreground">
@@ -309,6 +318,30 @@ export function ModelCard({
             </span>
             <p className="text-[11px] text-muted-foreground/70">Ready</p>
           </div>
+        )}
+
+        {/* The conversation so far, then whatever is streaming now. Rendering
+            only the live buffer made every follow-up look like it had wiped
+            the thread, even though the model was being sent all of it. */}
+        {state.turns.map((turn, i) =>
+          turn.role === 'user' ? (
+            <p
+              key={`u${i}`}
+              className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-secondary px-3 py-1.5 text-[12px] text-foreground/90"
+            >
+              {turn.content}
+            </p>
+          ) : (
+            <div key={`a${i}`} className="stream-prose">
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm, remarkMath]}
+                rehypePlugins={[rehypeKatex]}
+                components={markdownComponents}
+              >
+                {normaliseMath(turn.content)}
+              </ReactMarkdown>
+            </div>
+          ),
         )}
 
         {state.text && (

@@ -321,7 +321,23 @@ export const PROVIDERS: Record<ProviderKey, ProviderMeta> = {
 };
 
 /** Per-provider live state of a benchmark run. */
+/** One turn of a pane's conversation. */
+export interface ChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
 export interface ProviderState {
+  /**
+   * Turns already completed in this pane's conversation.
+   *
+   * Held per pane alongside the live `text` so the transcript stays on screen
+   * between runs — the model was already being sent the history, but the pane
+   * only ever showed the newest answer, so a follow-up looked like it had wiped
+   * the conversation.
+   */
+  turns: ChatTurn[];
+  /** The answer currently streaming in, appended to `turns` when it finishes. */
   text: string;
   ttft: number | null;
   durationMs: number | null;
@@ -334,6 +350,7 @@ export interface ProviderState {
 }
 
 export const emptyProviderState = (): ProviderState => ({
+  turns: [],
   text: '',
   ttft: null,
   durationMs: null,
@@ -391,12 +408,6 @@ export interface SessionEvent {
 /* -------------------------------------------------------------------------- */
 /*                              Request payloads                               */
 /* -------------------------------------------------------------------------- */
-
-/** One turn of a pane's conversation. */
-export interface ChatTurn {
-  role: 'user' | 'assistant';
-  content: string;
-}
 
 export interface StreamCompareRequest {
   prompt: string;

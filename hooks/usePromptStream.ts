@@ -170,6 +170,9 @@ export const usePromptStream = () => {
       for (const provider of selectedProviders) {
         next[provider] = {
           ...emptyProviderState(),
+          // The transcript survives the run — only the streaming answer and
+          // its telemetry reset, or a follow-up would erase the conversation.
+          turns: next[provider]?.turns ?? [],
           isStreaming: true,
           modelName: selectedModels[provider] ?? null,
         };
@@ -265,12 +268,23 @@ export const usePromptStream = () => {
         for (const provider of selectedProviders) {
           const answer = stateRef.current[provider]?.text?.trim();
           if (!answer) continue;
-          historiesRef.current[provider] = [
-            ...(historiesRef.current[provider] ?? []),
+          const turn: ChatTurn[] = [
             { role: 'user', content: prompt },
             { role: 'assistant', content: answer },
           ];
+          historiesRef.current[provider] = [
+            ...(historiesRef.current[provider] ?? []),
+            ...turn,
+          ];
+          // Move the finished answer into the transcript and clear the live
+          // buffer, so the pane renders one continuous conversation.
+          stateRef.current[provider] = {
+            ...stateRef.current[provider],
+            turns: [...(stateRef.current[provider].turns ?? []), ...turn],
+            text: '',
+          };
         }
+        flushNow();
 
         setIsRunning(false);
         abortControllerRef.current = null;
@@ -310,6 +324,7 @@ export const usePromptStream = () => {
       for (const response of session.responses) {
         if (!PROVIDER_KEYS.includes(response.provider)) continue;
         next[response.provider] = {
+          turns: [],
           text: response.outputText,
           ttft: response.ttftMs,
           durationMs: response.durationMs,
