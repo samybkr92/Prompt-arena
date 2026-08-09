@@ -83,25 +83,29 @@ export default function LandingPage() {
       {/* ------------------------------- Header ------------------------------ */}
       <header className="sticky top-0 z-30 border-b border-border/60 backdrop-blur-md">
         <nav className="safe-x mx-auto flex h-14 w-full max-w-6xl items-center gap-4 px-4">
-          <span className="select-none text-[15px] font-semibold tracking-[-0.02em]">
+          <span className="shrink-0 select-none text-[15px] font-semibold tracking-[-0.02em]">
             <span className="brand-gradient">PromptArena</span>
           </span>
 
-          <div className="ml-auto flex items-center gap-2">
+          {/* Every item is `shrink-0` and non-wrapping: allowed to shrink, the
+              labels broke onto two lines and the CTA clipped its own text at
+              phone widths. The arena label shortens instead of wrapping. */}
+          <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
             <ThemeSwitcher />
             <a
               href="#features"
-              className="hidden h-9 items-center rounded-md px-3 text-[13px] text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
+              className="hidden h-9 shrink-0 items-center whitespace-nowrap rounded-md px-3 text-[13px] text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"
             >
               Features
             </a>
             <AccountButton />
             <Link
               href="/arena"
-              className="sheen inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-[13px] font-medium text-primary-foreground transition-opacity hover:opacity-90"
+              className="sheen inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground transition-opacity hover:opacity-90 sm:px-4"
             >
-              Open the arena
-              <ArrowRight className="size-3.5" />
+              <span className="hidden sm:inline">Open the arena</span>
+              <span className="sm:hidden">Arena</span>
+              <ArrowRight className="size-3.5 shrink-0" />
             </Link>
           </div>
         </nav>

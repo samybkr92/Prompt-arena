@@ -1,13 +1,15 @@
 'use client';
 
-import { Circle, Moon } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 
 import { useTheme, type ThemeMode } from '@/hooks/useTheme';
 import { cn } from '@/lib/utils';
 
 const THEMES: { value: ThemeMode; icon: typeof Moon; label: string }[] = [
   { value: 'dark', icon: Moon, label: 'Black glass' },
-  { value: 'grey', icon: Circle, label: 'Frosted grey' },
+  // Sun against the moon reads instantly as light/dark; a bare circle
+  // said nothing about what the mode does.
+  { value: 'grey', icon: Sun, label: 'Frosted grey' },
 ];
 
 /**

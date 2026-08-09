@@ -562,6 +562,18 @@
   min-height: 0;
 }
 
+/*
+  One centred column shared by the header, the pane grid and the dock.
+  Without a cap the arena spanned the full width of an ultrawide display and
+  the three bands drifted out of alignment with each other; with it they stay
+  edge-aligned and centred at every width, and below the cap it is a no-op.
+*/
+.app-container {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1800px;
+}
+
 @media (min-width: 768px) and (min-height: 600px) {
   .app-shell {
     height: 100dvh;

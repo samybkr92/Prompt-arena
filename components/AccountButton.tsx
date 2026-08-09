@@ -36,8 +36,8 @@ export function AccountButton({ variant = 'nav' }: AccountButtonProps) {
           title={`Sign out of ${email} — removes these keys from this device`}
           className={
             hero
-              ? 'inline-flex h-11 max-w-[16rem] min-w-0 items-center gap-2 rounded-lg border border-border px-6 text-sm font-medium transition-colors hover:bg-accent'
-              : 'inline-flex h-9 max-w-[11rem] min-w-0 items-center gap-1.5 rounded-md px-3 text-[13px] text-muted-foreground transition-colors hover:text-foreground'
+              ? 'inline-flex h-11 max-w-[16rem] min-w-0 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-border px-6 text-sm font-medium transition-colors hover:bg-accent'
+              : 'inline-flex h-9 max-w-[11rem] min-w-0 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground sm:px-3'
           }
         >
           <LogOut className={hero ? 'size-4 shrink-0' : 'size-3.5 shrink-0'} />
@@ -49,8 +49,8 @@ export function AccountButton({ variant = 'nav' }: AccountButtonProps) {
           onClick={() => setOpen(true)}
           className={
             hero
-              ? 'inline-flex h-11 items-center gap-2 rounded-lg border border-border px-6 text-sm font-medium transition-colors hover:bg-accent'
-              : 'inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-[13px] text-muted-foreground transition-colors hover:text-foreground'
+              ? 'inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-border px-6 text-sm font-medium transition-colors hover:bg-accent'
+              : 'inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground sm:px-3'
           }
         >
           <LogIn className={hero ? 'size-4 shrink-0' : 'size-3.5 shrink-0'} />

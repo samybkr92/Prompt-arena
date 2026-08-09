@@ -178,7 +178,7 @@ export default function Page() {
         disabled={isRunning}
       />
 
-      <main className="app-main safe-x p-3">
+      <main className="app-main app-container safe-x p-3">
         <ModelGrid
           providers={selectedProviders}
           streams={streams}

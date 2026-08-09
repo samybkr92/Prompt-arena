@@ -35,7 +35,7 @@ export function Navbar({
         Phone: brand + actions on one row, provider pills wrap to a second.
         sm+: everything on a single row.
       */}
-      <div className="safe-x flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 sm:h-14 sm:flex-nowrap sm:gap-4 sm:py-0">
+      <div className="app-container safe-x flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 xl:h-14 xl:flex-nowrap xl:gap-4 xl:py-0">
         <h1 className="shrink-0 select-none text-[15px] font-semibold tracking-[-0.02em] sm:text-[16px]">
           <span className="brand-gradient">PromptArena</span>
           <span className="ml-1.5 hidden text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground xs:inline sm:inline">
@@ -53,8 +53,13 @@ export function Navbar({
             toggles for it, were undiscoverable on a phone. Wrapping shows all
             eight at once; the horizontal scroll stays from `sm` up, where the
             row is wide enough to need it only rarely.
+
+            The breakpoint is `xl`, not `sm`: eight chips need roughly 730px on
+            their own, and with the brand and action buttons beside them a
+            single row does not fit until about 1050px. At `sm` the row simply
+            scrolled again, hiding chips on tablets exactly as it did on phones.
           */
-          className="order-3 flex w-full min-w-0 flex-wrap items-center gap-1 pb-0.5 sm:order-none sm:w-auto sm:flex-1 sm:flex-nowrap sm:overflow-x-auto sm:pb-0 scrollbar-thin"
+          className="order-3 flex w-full min-w-0 flex-wrap items-center gap-1 pb-0.5 xl:order-none xl:w-auto xl:flex-1 xl:flex-nowrap xl:overflow-x-auto xl:pb-0 scrollbar-thin"
         >
           {PROVIDER_KEYS.map((provider) => {
             const meta = PROVIDERS[provider];
