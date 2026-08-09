@@ -296,15 +296,14 @@
     }
 
     /*
-      Vertical movement only. `clip` rather than `hidden` because `hidden`
-      makes this a scroll container, which breaks the sticky header and the
-      sticky composer; `clip` refuses the sideways scroll without creating
-      one.
-    */
-    overflow-x: clip;
-  }
+      Vertical movement only, and on the root element alone.
 
-  body {
+      `clip` rather than `hidden` because `hidden` makes the element a scroll
+      container, which breaks `position: sticky` inside it. The same rule on
+      `body` computed to `hidden` regardless — enough to detach the arena
+      header, which scrolled away instead of holding the top — so the axis is
+      blocked here and nowhere else.
+    */
     overflow-x: clip;
   }
 
