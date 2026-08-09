@@ -56,17 +56,17 @@ export function PromptDock({
 
   return (
     // Sticky so the composer stays reachable while a phone scrolls the panes.
-    <div className="app-container safe-b safe-x sticky bottom-0 z-20 shrink-0 px-3 pt-1.5">
+    <div className="safe-b safe-x sticky bottom-0 z-20 mx-auto w-full max-w-3xl shrink-0 px-3 pt-1.5">
       {/* Keeps the blurred `.glass`, unlike the model panes. The dock is
           pinned over content that scrolls beneath it, so the blur is doing
           separation work here rather than decoration. */}
-      <div className="pane pane-static glass glass-edge relative overflow-hidden">
+      <div className="pane pane-static glass glass-edge relative overflow-hidden rounded-2xl">
         {/* System prompt — collapsed to a single line until needed. */}
         <button
           type="button"
           onClick={() => setSystemOpen((v) => !v)}
           aria-expanded={systemOpen}
-          className="flex w-full items-center gap-1.5 border-b border-border px-3 py-1.5 text-left text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+          className="flex w-full items-center gap-1.5 px-3 pt-2 text-left text-[10px] text-muted-foreground/70 transition-colors hover:text-foreground"
         >
           <ChevronDown className={cn('size-3 transition-transform', systemOpen && 'rotate-180')} />
           <span className="font-medium">System</span>
@@ -87,7 +87,7 @@ export function PromptDock({
           </div>
         )}
 
-        <div className="px-3 py-2.5">
+        <div className="px-3 pb-2 pt-1.5">
           <Textarea
             value={prompt}
             onChange={(e) => onPromptChange(e.target.value)}
@@ -107,14 +107,14 @@ export function PromptDock({
             </p>
           )}
 
-          <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
             {/* "temp" alone meant nothing to anyone who has not used an API.
                 The tooltip says what moving it actually does. */}
             <div
               className="flex items-center gap-2"
               title={`Temperature ${temperature.toFixed(1)} — how much each model varies its wording. Low keeps answers focused and repeatable; high makes them more creative and less predictable. Applied identically to every model.`}
             >
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-[10px] text-muted-foreground">
                 {temperature <= 0.3 ? 'focused' : temperature >= 0.8 ? 'creative' : 'balanced'}
               </span>
               <Slider
@@ -123,10 +123,10 @@ export function PromptDock({
                 min={0}
                 max={1}
                 step={0.1}
-                className="w-16 sm:w-20"
+                className="w-14 sm:w-16"
                 aria-label="Temperature"
               />
-              <span className="w-5 font-mono text-[11px] tabular-nums text-muted-foreground">
+              <span className="w-5 font-mono text-[10px] tabular-nums text-muted-foreground">
                 {temperature.toFixed(1)}
               </span>
             </div>
