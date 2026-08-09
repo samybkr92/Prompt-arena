@@ -242,8 +242,19 @@ export function AccountDialog({ open, onOpenChange }: AccountDialogProps) {
               ) : (
                 <UserPlus className="size-3.5" />
               )}
-              {mode === 'signin' ? 'Sign in' : `Create account${savedCount ? ` with ${savedCount} key${savedCount === 1 ? '' : 's'}` : ''}`}
+              {mode === 'signin' ? 'Sign in' : 'Create account'}
             </Button>
+
+            {/* Spelled out rather than folded into the button label, which read
+                as jargon — "with 2 keys" gave no clue it meant the API keys
+                already in this browser. */}
+            {mode === 'signup' && (
+              <p className="text-[10px] leading-relaxed text-muted-foreground">
+                {savedCount > 0
+                  ? `This uploads the ${savedCount} API key${savedCount === 1 ? '' : 's'} you have entered in this browser, encrypted. Sign in on your phone or another computer to get ${savedCount === 1 ? 'it' : 'them'} back.`
+                  : 'You have no API keys saved yet. You can create the account now and add keys later — sign in again afterwards to upload them.'}
+              </p>
+            )}
 
             {status.message && (
               <p

@@ -110,11 +110,11 @@ export default function LandingPage() {
       <main className="safe-x mx-auto w-full max-w-6xl flex-1 px-4">
         {/* -------------------------------- Hero ------------------------------- */}
         <section className="flex flex-col items-center py-16 text-center sm:py-24">
-          <span className="glass-flat relative mb-6 inline-flex items-center gap-2 rounded-full px-3 py-1 text-[11px] text-muted-foreground">
-            <span className="relative flex size-1.5">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex size-1.5 rounded-full bg-emerald-400" />
-            </span>
+          {/* No status dot: a pinging green light reads as "service is up",
+              which is not what this says — and it was the only saturated
+              colour left on a page whose whole surface is one ink. */}
+          <span className="glass-flat relative mb-6 inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[11px] text-muted-foreground">
+            <Columns3 className="size-3 shrink-0 opacity-70" />
             Eight providers, streamed in parallel
           </span>
 
