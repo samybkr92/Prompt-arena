@@ -1,10 +1,9 @@
 'use client';
 
-import { KeyRound, LogIn, LogOut, Menu, User } from 'lucide-react';
+import { KeyRound, Menu } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { ThemeSwitcher } from '@/components/ThemeSwitcher';
-import { useAccount } from '@/hooks/useAccount';
 import { cn } from '@/lib/utils';
 import { PROVIDER_KEYS, PROVIDERS, type ProviderKey } from '@/types';
 
@@ -14,7 +13,6 @@ interface NavbarProps {
   providersWithUserKey: ProviderKey[];
   onOpenApiKeys: () => void;
   onOpenHistory: () => void;
-  onOpenAccount: () => void;
   disabled?: boolean;
 }
 
@@ -24,11 +22,8 @@ export function Navbar({
   providersWithUserKey,
   onOpenApiKeys,
   onOpenHistory,
-  onOpenAccount,
   disabled = false,
 }: NavbarProps) {
-  const { email, name, signedIn, signOut } = useAccount();
-
   return (
     /*
       No opaque fill: the arena's starfield sits behind everything, and a
@@ -41,13 +36,32 @@ export function Navbar({
         Phone: brand + actions on one row, provider pills wrap to a second.
         sm+: everything on a single row.
       */}
-      <div className="app-container safe-x flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 px-3 py-1.5 xl:h-14 xl:flex-nowrap xl:justify-start xl:gap-4 xl:py-0">
-        <h1 className="shrink-0 select-none text-[15px] font-semibold tracking-[-0.02em] sm:text-[16px]">
-          <span className="brand-gradient">PromptArena</span>
-          <span className="ml-1.5 hidden text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground xs:inline sm:inline">
-            AI
-          </span>
-        </h1>
+      <div className="app-container safe-x px-3 py-1.5">
+        {/*
+          Three columns rather than a flex row: the brand is centred against
+          the viewport, not against whatever the controls beside it happen to
+          measure, so it stays put as they change width.
+        */}
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <div className="flex items-center gap-1 justify-self-start">
+            <Button variant="ghost" size="icon" onClick={onOpenHistory} title="Chats">
+              <Menu className="size-4" />
+              <span className="sr-only">Chats</span>
+            </Button>
+            <Button variant="ghost" size="icon" onClick={onOpenApiKeys} title="API keys">
+              <KeyRound className="size-4" />
+              <span className="sr-only">API keys</span>
+            </Button>
+          </div>
+
+          <h1 className="select-none whitespace-nowrap text-center text-[15px] font-semibold tracking-[-0.02em] sm:text-[16px]">
+            <span className="brand-gradient">PromptArena</span>
+          </h1>
+
+          <div className="justify-self-end">
+            <ThemeSwitcher />
+          </div>
+        </div>
 
         <div
           role="group"
@@ -69,7 +83,7 @@ export function Navbar({
             eight chips over three lines the last one held a single pill hard
             against the left edge with ~300px of space beside it.
           */
-          className="order-3 flex w-full min-w-0 flex-wrap items-center justify-center gap-1 xl:order-none xl:w-auto xl:flex-1 xl:flex-nowrap xl:justify-start xl:overflow-x-auto xl:pb-0 scrollbar-thin"
+          className="mt-1.5 flex w-full min-w-0 flex-wrap items-center justify-center gap-1 scrollbar-thin"
         >
           {PROVIDER_KEYS.map((provider) => {
             const meta = PROVIDERS[provider];
@@ -109,44 +123,6 @@ export function Navbar({
           })}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 xl:ml-auto">
-          <ThemeSwitcher />
-          {/* A hamburger, not a clock: this opens the chat list, and every
-              other assistant uses the same glyph for it. */}
-          <Button variant="ghost" size="icon" onClick={onOpenHistory} title="Chats">
-            <Menu className="size-4" />
-            <span className="sr-only">Chats</span>
-          </Button>
-          <Button variant="ghost" size="icon" onClick={onOpenApiKeys} title="API keys">
-            <KeyRound className="size-4" />
-            <span className="sr-only">API keys</span>
-          </Button>
-
-          {/* Signed in shows the address, so it is obvious whose keys are
-              loaded on a shared machine. */}
-          {signedIn ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={signOut}
-              title={`${name} (${email}) — sign out, which also removes these keys from this device`}
-              className="group max-w-[10rem] min-w-0 gap-1.5"
-            >
-              {/* Avatar swaps to the sign-out glyph on hover, so the button's
-                  effect is visible before it is clicked. */}
-              <span className="relative flex size-4 shrink-0 items-center justify-center rounded-full bg-secondary">
-                <User className="size-2.5 group-hover:opacity-0" />
-                <LogOut className="absolute size-2.5 opacity-0 group-hover:opacity-100" />
-              </span>
-              <span className="truncate">{name}</span>
-            </Button>
-          ) : (
-            <Button variant="ghost" size="sm" onClick={onOpenAccount} title="Sign in">
-              <LogIn className="size-3.5 shrink-0" />
-              Sign in
-            </Button>
-          )}
-        </div>
       </div>
     </header>
   );

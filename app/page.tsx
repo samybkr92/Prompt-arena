@@ -98,7 +98,6 @@ export default function LandingPage() {
             >
               Features
             </a>
-            <AccountButton />
 
           </div>
         </nav>
