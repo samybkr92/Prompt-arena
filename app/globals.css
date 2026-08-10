@@ -90,6 +90,11 @@
    never from opacity. Gloss is what separates brilliant from matte, so this
    mode keeps a crisp top-face highlight the black mode does without.
    -------------------------------------------------------------------------- */
+.dark body,
+:root:not(.grey) body {
+  -webkit-font-smoothing: antialiased;
+}
+
 .grey {
   --background: 0 0% 66%;
   /* Ink, not white. The sheet is bright in this mode, so white text — which
@@ -311,8 +316,17 @@
     background-color: hsl(var(--background));
     color: hsl(var(--foreground));
     font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
+    /*
+      `antialiased` thins glyphs. That suits light text on a dark field, which
+      is what black mode is, but on grey mode's bright field the same setting
+      strips weight off dark text and it reads as blurry — so it is scoped to
+      the dark theme and grey keeps the platform's subpixel rendering.
+
+      `text-rendering: optimizeLegibility` is dropped outright: it enables
+      ligatures and kerning at the cost of noticeably softer glyph edges, and
+      it is a documented source of blurry text on WebKit.
+    */
+    -webkit-font-smoothing: auto;
   }
 
   /*

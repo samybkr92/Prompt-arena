@@ -47,6 +47,29 @@ const sanitize = (message: string, keys: string[]) => {
   return out;
 };
 
+/**
+ * Says what a rejected credential actually means.
+ *
+ * "401 Invalid API Key" reads as a fault in the app rather than in the key,
+ * and gives no idea what to do next — so a working key that had simply been
+ * revoked looked like the pane being broken. Rate limits get the same
+ * treatment: a 429 on a free tier is a quota, not a failure to fix.
+ */
+function explain(message: string, provider: ProviderKey): string {
+  const meta = PROVIDERS[provider];
+
+  if (/\b401\b|invalid api key|incorrect api key|unauthor/i.test(message)) {
+    return `${meta.vendor} rejected this key. Check it at ${meta.consoleUrl} — keys can be revoked, and a stray space or a partial copy will fail the same way. (${message})`;
+  }
+  if (/\b429\b|rate limit|quota/i.test(message)) {
+    return `${meta.vendor} is rate-limiting this key — you have hit its free-tier quota. Wait, or slow down. (${message})`;
+  }
+  if (/\b402\b|insufficient|credit|balance|billing/i.test(message)) {
+    return `${meta.vendor} needs credit on this account before it will answer. (${message})`;
+  }
+  return message;
+}
+
 export async function POST(req: NextRequest) {
   let body: StreamCompareRequest;
   try {
@@ -245,7 +268,7 @@ export async function POST(req: NextRequest) {
             err instanceof Error ? err.message : `${PROVIDERS[provider].label} stream error`;
           const message = abortController.signal.aborted
             ? 'Generation stopped.'
-            : sanitize(raw, allKeys);
+            : explain(sanitize(raw, allKeys), provider);
 
           sendEvent('error', { provider, message });
           results.push({

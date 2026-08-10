@@ -82,7 +82,7 @@ export default function LandingPage() {
     <div className="flex min-h-dvh flex-col">
       {/* ------------------------------- Header ------------------------------ */}
       <header className="sticky top-0 z-30 border-b border-border/60 backdrop-blur-md">
-        <nav className="safe-x mx-auto flex h-14 w-full max-w-6xl items-center gap-4 px-4">
+        <nav className="safe-x mx-auto flex h-12 w-full max-w-6xl items-center gap-4 px-4">
           <span className="shrink-0 select-none text-[15px] font-semibold tracking-[-0.02em]">
             <span className="brand-gradient">PromptArena</span>
           </span>
@@ -112,7 +112,7 @@ export default function LandingPage() {
           The type steps down on short screens instead of pushing content off
           the bottom.
         */}
-        <section className="flex min-h-[calc(100dvh-3.5rem)] flex-col items-center justify-center py-8 text-center">
+        <section className="flex min-h-[calc(100dvh-3rem)] flex-col items-center justify-center py-8 text-center">
           {/* No status dot: a pinging green light reads as "service is up",
               which is not what this says — and it was the only saturated
               colour left on a page whose whole surface is one ink. */}
