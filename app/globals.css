@@ -636,17 +636,19 @@
   edge-aligned and centred at every width, and below the cap it is a no-op.
 */
 /*
-  The arena's field: a wide aurora, scoped here rather than on `body` — only
-  the arena uses `.app-shell`, so the landing page keeps its engraved motif.
+  The arena's field, scoped here rather than on `body` — only the arena uses
+  `.app-shell`, so the landing page keeps its engraved motif.
 
-  Two broad sweeps crossing at opposing angles, over a fine grid. The grid
-  gives the surface a sense of scale and place; the sweeps give it depth and
-  a direction, without any motif to compete with eight panes sitting on top.
+  Deliberately almost flat. Arcs, lattices, stars and an aurora were each
+  tried and each read as clutter behind eight glass panes: at that density
+  the field competes with the thing it is supposed to sit behind. What is
+  left is a single soft overhead light and a wide vignette — no repeating
+  element at all.
 
-  The sweeps are structural as much as decorative — blurring a perfectly flat
-  field returns that flat field, so the panes need shape behind them or they
-  stop reading as glass. Static gradients throughout: painted once, nothing
-  animated, no filter cost. One ink per mode, so neither theme's colour moves.
+  It is not truly flat, and cannot be: blurring a perfectly even field
+  returns that same field, so the panes would stop reading as glass. This is
+  the least shape that still gives them something to transmit. One ink per
+  mode, so neither theme's colour moves.
 */
 .app-shell::before {
   content: '';
@@ -656,41 +658,19 @@
   pointer-events: none;
   background-color: hsl(var(--background));
   background-image:
-    /* Grid, finest layer, closest to the eye. */
-    linear-gradient(to right, hsl(var(--motif) / var(--motif-hair)) 1px, transparent 1px),
-    linear-gradient(to bottom, hsl(var(--motif) / var(--motif-hair)) 1px, transparent 1px),
-    /* Two aurora sweeps at opposing angles. */
-    linear-gradient(
-      104deg,
-      transparent 30%,
-      hsl(var(--motif) / var(--star-mid)) 47%,
-      transparent 63%
-    ),
-    linear-gradient(
-      -68deg,
-      transparent 40%,
-      hsl(var(--motif) / var(--star-far)) 56%,
-      transparent 72%
-    ),
-    /* Depth: a bright horizon and a weighted far corner. */
+    /* Overhead light, wide and centred. */
     radial-gradient(
-      130% 62% at 22% -12%,
+      140% 80% at 50% -25%,
       hsl(var(--motif) / var(--motif-pool)),
-      transparent 64%
+      transparent 68%
     ),
+    /* Vignette, weighting the lower corners so the panes lift off it. */
     radial-gradient(
-      100% 55% at 90% 106%,
-      hsl(var(--motif) / calc(var(--motif-pool) * 0.75)),
-      transparent 62%
+      120% 90% at 50% 120%,
+      hsl(var(--motif) / calc(var(--motif-pool) * 0.5)),
+      transparent 70%
     );
-  background-size:
-    64px 64px,
-    64px 64px,
-    auto,
-    auto,
-    auto,
-    auto;
-  background-repeat: repeat, repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  background-repeat: no-repeat, no-repeat;
 }
 
 .app-container {
