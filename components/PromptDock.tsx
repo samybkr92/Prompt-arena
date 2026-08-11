@@ -48,10 +48,15 @@ export function PromptDock({
   const canRun = Boolean(prompt.trim()) && selectedCount > 0 && !isRunning;
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-      e.preventDefault();
-      if (canRun) onRun();
-    }
+    if (e.key !== 'Enter') return;
+
+    // Enter sends; Shift+Enter breaks the line — the convention every chat
+    // uses. `isComposing` guards IME input, where Enter commits a candidate
+    // word and must not also submit.
+    if (e.shiftKey || e.nativeEvent.isComposing) return;
+
+    e.preventDefault();
+    if (canRun) onRun();
   };
 
   return (
@@ -184,7 +189,7 @@ export function PromptDock({
                   size="sm"
                   onClick={onRun}
                   disabled={!canRun}
-                  title="⌘/Ctrl + Enter"
+                  title="Enter"
                   className="sheen gap-1.5 disabled:opacity-40"
                 >
                   <ArrowUp className="size-3.5" />

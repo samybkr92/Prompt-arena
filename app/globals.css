@@ -636,22 +636,17 @@
   edge-aligned and centred at every width, and below the cap it is a no-op.
 */
 /*
-  The arena's field, scoped here rather than on `body` — only the arena uses
-  `.app-shell`, so the landing page keeps the engraved motif it was built
-  around.
+  The arena's field: a wide aurora, scoped here rather than on `body` — only
+  the arena uses `.app-shell`, so the landing page keeps its engraved motif.
 
-  A starfield in three depths: many faint far stars on a small tile, fewer
-  brighter ones on progressively larger tiles. The tiles are different sizes
-  and every star sits at its own irregular offset, so the repeat never lines
-  up into a visible grid the way a single evenly-spaced gradient would.
+  Two broad sweeps crossing at opposing angles, over a fine grid. The grid
+  gives the surface a sense of scale and place; the sweeps give it depth and
+  a direction, without any motif to compete with eight panes sitting on top.
 
-  Under that, two broad glows. Those are structural, not decoration —
-  blurring a perfectly flat field returns that flat field, so the panes need
-  shape behind them or they stop reading as glass. Everything is a static
-  gradient: painted once, nothing animated, no filter cost.
-
-  One ink per mode, so neither theme's colour moves — on grey the same
-  layers become dark specks rather than white ones.
+  The sweeps are structural as much as decorative — blurring a perfectly flat
+  field returns that flat field, so the panes need shape behind them or they
+  stop reading as glass. Static gradients throughout: painted once, nothing
+  animated, no filter cost. One ink per mode, so neither theme's colour moves.
 */
 .app-shell::before {
   content: '';
@@ -661,81 +656,41 @@
   pointer-events: none;
   background-color: hsl(var(--background));
   background-image:
-      radial-gradient(circle at 45.5% 55.6%, hsl(var(--motif) / var(--star-far)) 0 0.9px, transparent 0.9px),
-      radial-gradient(circle at 89.9% 46.8%, hsl(var(--motif) / var(--star-far)) 0 0.9px, transparent 0.9px),
-      radial-gradient(circle at 50.7% 58.2%, hsl(var(--motif) / var(--star-far)) 0 0.9px, transparent 0.9px),
-      radial-gradient(circle at 20.4% 51.1%, hsl(var(--motif) / var(--star-far)) 0 0.9px, transparent 0.9px),
-      radial-gradient(circle at 62.2% 77.5%, hsl(var(--motif) / var(--star-far)) 0 0.9px, transparent 0.9px),
-      radial-gradient(circle at 11.8% 31.5%, hsl(var(--motif) / var(--star-far)) 0 0.9px, transparent 0.9px),
-      radial-gradient(circle at 11.5% 79.1%, hsl(var(--motif) / var(--star-far)) 0 0.9px, transparent 0.9px),
-      radial-gradient(circle at 68.2% 6.9%, hsl(var(--motif) / var(--star-far)) 0 0.9px, transparent 0.9px),
-      radial-gradient(circle at 95.3% 93.7%, hsl(var(--motif) / var(--star-far)) 0 0.9px, transparent 0.9px),
-      radial-gradient(circle at 64.5% 60.9%, hsl(var(--motif) / var(--star-far)) 0 0.9px, transparent 0.9px),
-      radial-gradient(circle at 17.8% 4.4%, hsl(var(--motif) / var(--star-far)) 0 0.9px, transparent 0.9px),
-      radial-gradient(circle at 52.7% 8.6%, hsl(var(--motif) / var(--star-far)) 0 0.9px, transparent 0.9px),
-      radial-gradient(circle at 20.9% 25.7%, hsl(var(--motif) / var(--star-far)) 0 0.9px, transparent 0.9px),
-      radial-gradient(circle at 5.8% 46.6%, hsl(var(--motif) / var(--star-far)) 0 0.9px, transparent 0.9px),
-      radial-gradient(circle at 44.4% 82.2%, hsl(var(--motif) / var(--star-mid)) 0 1.2px, transparent 1.2px),
-      radial-gradient(circle at 51.8% 63.2%, hsl(var(--motif) / var(--star-mid)) 0 1.2px, transparent 1.2px),
-      radial-gradient(circle at 50.0% 65.3%, hsl(var(--motif) / var(--star-mid)) 0 1.2px, transparent 1.2px),
-      radial-gradient(circle at 46.0% 29.1%, hsl(var(--motif) / var(--star-mid)) 0 1.2px, transparent 1.2px),
-      radial-gradient(circle at 96.8% 96.6%, hsl(var(--motif) / var(--star-mid)) 0 1.2px, transparent 1.2px),
-      radial-gradient(circle at 82.0% 69.5%, hsl(var(--motif) / var(--star-mid)) 0 1.2px, transparent 1.2px),
-      radial-gradient(circle at 32.6% 24.6%, hsl(var(--motif) / var(--star-mid)) 0 1.2px, transparent 1.2px),
-      radial-gradient(circle at 30.2% 9.6%, hsl(var(--motif) / var(--star-mid)) 0 1.2px, transparent 1.2px),
-      radial-gradient(circle at 75.0% 40.6%, hsl(var(--motif) / var(--star-mid)) 0 1.2px, transparent 1.2px),
-      radial-gradient(circle at 82.6% 39.3%, hsl(var(--motif) / var(--star-near)) 0 1.7px, transparent 1.7px),
-      radial-gradient(circle at 93.1% 82.6%, hsl(var(--motif) / var(--star-near)) 0 1.7px, transparent 1.7px),
-      radial-gradient(circle at 3.1% 22.7%, hsl(var(--motif) / var(--star-near)) 0 1.7px, transparent 1.7px),
-      radial-gradient(circle at 88.6% 47.2%, hsl(var(--motif) / var(--star-near)) 0 1.7px, transparent 1.7px),
-      radial-gradient(circle at 95.2% 40.4%, hsl(var(--motif) / var(--star-near)) 0 1.7px, transparent 1.7px),
-      radial-gradient(
-        120% 70% at 15% -12%,
-        hsl(var(--motif) / var(--motif-pool)),
-        transparent 62%
-      ),
-      radial-gradient(
-        90% 55% at 88% 4%,
-        hsl(var(--motif) / calc(var(--motif-pool) * 0.6)),
-        transparent 60%
-      ),
-      radial-gradient(
-        110% 60% at 50% 114%,
-        hsl(var(--motif) / calc(var(--motif-pool) * 0.8)),
-        transparent 64%
-      );
+    /* Grid, finest layer, closest to the eye. */
+    linear-gradient(to right, hsl(var(--motif) / var(--motif-hair)) 1px, transparent 1px),
+    linear-gradient(to bottom, hsl(var(--motif) / var(--motif-hair)) 1px, transparent 1px),
+    /* Two aurora sweeps at opposing angles. */
+    linear-gradient(
+      104deg,
+      transparent 30%,
+      hsl(var(--motif) / var(--star-mid)) 47%,
+      transparent 63%
+    ),
+    linear-gradient(
+      -68deg,
+      transparent 40%,
+      hsl(var(--motif) / var(--star-far)) 56%,
+      transparent 72%
+    ),
+    /* Depth: a bright horizon and a weighted far corner. */
+    radial-gradient(
+      130% 62% at 22% -12%,
+      hsl(var(--motif) / var(--motif-pool)),
+      transparent 64%
+    ),
+    radial-gradient(
+      100% 55% at 90% 106%,
+      hsl(var(--motif) / calc(var(--motif-pool) * 0.75)),
+      transparent 62%
+    );
   background-size:
-    260px 260px,
-    260px 260px,
-    260px 260px,
-    260px 260px,
-    260px 260px,
-    260px 260px,
-    260px 260px,
-    260px 260px,
-    260px 260px,
-    260px 260px,
-    260px 260px,
-    260px 260px,
-    260px 260px,
-    260px 260px,
-    340px 340px,
-    340px 340px,
-    340px 340px,
-    340px 340px,
-    340px 340px,
-    340px 340px,
-    340px 340px,
-    340px 340px,
-    340px 340px,
-    520px 520px,
-    520px 520px,
-    520px 520px,
-    520px 520px,
-    520px 520px,
+    64px 64px,
+    64px 64px,
+    auto,
     auto,
     auto,
     auto;
+  background-repeat: repeat, repeat, no-repeat, no-repeat, no-repeat, no-repeat;
 }
 
 .app-container {
