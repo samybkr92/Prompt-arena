@@ -101,7 +101,13 @@ export function useAccount() {
    * machine — the next person gets working credentials for an account they
    * were never in. They are one sign-in away for the owner.
    */
-  const signOut = useCallback(() => {
+  const signOut = useCallback(async () => {
+    // Push anything still queued before the keys are wiped — sign-out clears
+    // local storage and reloads, which outruns the sync's debounce and was
+    // losing whatever had changed last.
+    const { flushVault } = await import('@/hooks/useVaultSync');
+    await flushVault();
+
     try {
       window.localStorage.removeItem(EMAIL_SLOT);
       window.localStorage.removeItem(NAME_SLOT);

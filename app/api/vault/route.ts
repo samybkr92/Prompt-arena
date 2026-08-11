@@ -24,6 +24,23 @@ const DISABLED = {
   message: 'Key sync is disabled — set DATABASE_URL and run `npm run db:push` to enable it.',
 };
 
+/**
+ * A message safe to put on screen.
+ *
+ * Prisma's errors carry the failing query, server paths and source excerpts —
+ * one of them was rendered verbatim in the sign-in dialog. This keeps the
+ * cause and drops everything else.
+ */
+function friendly(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  if (/Can't reach|P1001|ENOTFOUND|timeout/i.test(raw)) {
+    return 'Could not reach the database. It may be waking up — try again in a moment.';
+  }
+  if (/Authentication failed|P1000/i.test(raw)) return 'The database rejected its credentials.';
+  if (/does not exist|P2021/i.test(raw)) return 'The accounts table is missing on this deployment.';
+  return 'Something went wrong reaching the vault. Try again.';
+}
+
 const normalise = (email: unknown) =>
   typeof email === 'string' ? email.trim().toLowerCase() : '';
 
@@ -44,8 +61,7 @@ export async function GET(req: NextRequest) {
       vault ? { available: true, found: true, ...vault } : { available: true, found: false },
     );
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Could not reach the vault';
-    return NextResponse.json({ available: false, message });
+    return NextResponse.json({ available: false, message: friendly(err) });
   }
 }
 
@@ -105,7 +121,6 @@ export async function PUT(req: NextRequest) {
 
     return NextResponse.json({ available: true, saved: true });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Could not save';
-    return NextResponse.json({ available: false, message }, { status: 500 });
+    return NextResponse.json({ available: false, message: friendly(err) }, { status: 500 });
   }
 }

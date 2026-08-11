@@ -9,7 +9,6 @@ import { PromptDock } from '@/components/PromptDock';
 import { PromptHistoryDrawer } from '@/components/PromptHistoryDrawer';
 import { useApiKeyStore } from '@/hooks/useApiKeyStore';
 import { useModelCatalog } from '@/hooks/useModelCatalog';
-import { useVaultSync } from '@/hooks/useVaultSync';
 import { usePromptStream } from '@/hooks/usePromptStream';
 import { PROVIDER_KEYS, PROVIDERS, type ProviderKey, type StoredSession } from '@/types';
 
@@ -40,8 +39,6 @@ export default function Page() {
   const [refineError, setRefineError] = React.useState<string | null>(null);
 
   const { keys, endpoints, setEndpoint } = useApiKeyStore();
-  // Pushes later key changes back to the account, so it never goes stale.
-  useVaultSync();
   const catalog = useModelCatalog(keys, endpoints);
   const { streams, isRunning, startStream, stopStream, resetStreams, loadSession, turnCount } =
     usePromptStream();

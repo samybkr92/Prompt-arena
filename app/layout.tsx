@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next';
 import { siteUrl } from '@/lib/site';
 
 import './globals.css';
+import { VaultSyncProvider } from '@/components/VaultSyncProvider';
 
 const description =
   'Run one prompt against ChatGPT, Claude, DeepSeek, Perplexity, Gemini, Mistral, Cohere and Groq at once. Stream every answer side by side with live latency, token and cost telemetry.';
@@ -113,6 +114,7 @@ export default function RootLayout({
           </filter>
         </svg>
 
+        <VaultSyncProvider />
         {children}
       </body>
     </html>
