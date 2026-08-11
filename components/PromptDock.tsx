@@ -99,8 +99,8 @@ export function PromptDock({
             onKeyDown={handleKeyDown}
             placeholder={
               turns > 0
-                ? 'Reply — every model keeps its own thread…'
-                : 'Ask every model the same thing…'
+                ? 'Reply — Enter sends, Shift+Enter for a new line'
+                : 'Ask every model the same thing…  Enter sends'
             }
             rows={1}
             className="max-h-40 min-h-[1.5rem] resize-none border-0 bg-transparent py-0 pl-1 pr-0 text-[13px] leading-relaxed shadow-none focus-visible:ring-0"
