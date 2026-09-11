@@ -19,7 +19,14 @@ const MAX_OUTPUT_TOKENS = 4096;
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const maxDuration = 300;
+/*
+  60s is the Hobby ceiling. It used to ask for 300, which is a Pro-only value:
+  once the plan was Hobby, Vercel could not provision a function that wanted it
+  and every deploy died at "Resource provisioning failed" before the build even
+  started — no logs, nothing to read. Eight models answering a short prompt
+  finish well inside a minute; raise this only alongside the plan that allows it.
+*/
+export const maxDuration = 60;
 
 /** What each provider handler reports back for persistence. */
 interface RunResult {
