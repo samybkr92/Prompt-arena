@@ -5,7 +5,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import {
   PROVIDER_KEYS,
   PROVIDERS,
-  RETIRED_OPENROUTER_MODELS,
+  RETIRED_MODELS,
   type CustomEndpoint,
   type ProviderKey,
 } from '@/types';
@@ -64,7 +64,7 @@ function readStorage(): StoreState {
       const stored = read(meta.customModelKey);
       // Heal a slug the provider has since retired, so a browser that ran
       // Quick Setup months ago stops 404-ing on every run.
-      const current = RETIRED_OPENROUTER_MODELS[stored];
+      const current = RETIRED_MODELS[stored];
       if (current) write(meta.customModelKey, current);
       endpoints[provider] = { baseUrl, model: current ?? stored };
     }

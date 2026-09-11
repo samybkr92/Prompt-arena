@@ -62,7 +62,14 @@ function explain(message: string, provider: ProviderKey): string {
     return `${meta.vendor} rejected this key. Check it at ${meta.consoleUrl} — keys can be revoked, and a stray space or a partial copy will fail the same way. (${message})`;
   }
   if (/\b429\b|rate limit|quota/i.test(message)) {
-    return `${meta.vendor} is rate-limiting this key — you have hit its free-tier quota. Wait, or slow down. (${message})`;
+    const hint = meta.rateLimitHint ?? 'Wait a moment and run it again.';
+    return `${meta.vendor} is rate-limiting this key. ${hint} (${message})`;
+  }
+  // Providers retire models constantly, and the raw text ("does not exist or
+  // you do not have access to it") leaves you guessing which of those two it
+  // is. It is nearly always the first, and the fix is one dropdown away.
+  if (/\b404\b|does not exist|model_not_found|decommissioned|unknown model/i.test(message)) {
+    return `${meta.vendor} no longer serves this model — it has been retired. Pick another from this pane's dropdown; with a key saved, that list comes live from ${meta.vendor}. (${message})`;
   }
   if (/\b402\b|insufficient|credit|balance|billing/i.test(message)) {
     return `${meta.vendor} needs credit on this account before it will answer. (${message})`;

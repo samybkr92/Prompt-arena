@@ -28,15 +28,15 @@ export const MODEL_PRICING: Record<string, { input: number; output: number }> = 
   'sonar-pro': { input: 3, output: 15 },
   'sonar-reasoning-pro': { input: 2, output: 8 },
   'mistral-large-latest': { input: 2, output: 6 },
+  'mistral-medium-latest': { input: 0.4, output: 2 },
   'mistral-small-latest': { input: 0.1, output: 0.3 },
-  'open-mistral-nemo': { input: 0.15, output: 0.15 },
   'command-a-03-2025': { input: 2.5, output: 10 },
   'command-r-plus-08-2024': { input: 2.5, output: 10 },
   'command-r7b-12-2024': { input: 0.0375, output: 0.15 },
   // Groq's free tier — listed at zero so the cost column reads 0, not "—".
   'openai/gpt-oss-120b': { input: 0, output: 0 },
-  'llama-3.3-70b-versatile': { input: 0, output: 0 },
-  'llama-3.1-8b-instant': { input: 0, output: 0 },
+  'openai/gpt-oss-20b': { input: 0, output: 0 },
+  'qwen/qwen3.6-27b': { input: 0, output: 0 },
   'groq/compound': { input: 0, output: 0 },
 };
 

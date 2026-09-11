@@ -92,6 +92,14 @@ export interface ProviderMeta {
    * account, listing everything invites a click that silently starts billing.
    */
   freeModelFilter?: string;
+  /**
+   * What a 429 from this provider usually means, in its own terms.
+   *
+   * "You hit your quota" is true of every 429 and useful for none of them.
+   * Where a provider's free tier has a specific, fixable cause, saying so is
+   * the difference between a dead pane and a thirty-second fix.
+   */
+  rateLimitHint?: string;
 }
 
 /**
@@ -127,7 +135,15 @@ export const FREE_OPENAI_ROUTE = {
   borrowsKeyFrom: 'groq' as const,
 };
 
-export const RETIRED_OPENROUTER_MODELS: Record<string, string> = {
+/**
+ * Models that no longer exist, and what replaced them.
+ *
+ * A base-URL override stores its model id in localStorage, so a browser set up
+ * months ago keeps asking for a slug the provider has since deleted and 404s
+ * on every run. These are the ones seen in the wild; the live catalogue
+ * handles the rest.
+ */
+export const RETIRED_MODELS: Record<string, string> = {
   'openai/gpt-oss-120b:free': 'openai/gpt-oss-20b:free',
   'anthropic/claude-3.5-sonnet': 'anthropic/claude-haiku-4.5',
   'anthropic/claude-3.7-sonnet': 'anthropic/claude-haiku-4.5',
@@ -135,6 +151,12 @@ export const RETIRED_OPENROUTER_MODELS: Record<string, string> = {
   // The stand-in that briefly filled the Claude pane. Now that the pane states
   // plainly that Claude costs money, it runs the real model again.
   'nvidia/nemotron-3-ultra-550b-a55b:free': 'anthropic/claude-haiku-4.5',
+  // Groq shut both of these off on 16 Aug 2026 for free and developer tiers,
+  // and named these replacements itself.
+  'llama-3.3-70b-versatile': 'openai/gpt-oss-120b',
+  'llama-3.1-8b-instant': 'openai/gpt-oss-20b',
+  // Mistral retired Nemo on 31 Jul 2026.
+  'open-mistral-nemo': 'mistral-small-latest',
 };
 
 /**
@@ -253,10 +275,13 @@ export const PROVIDERS: Record<ProviderKey, ProviderMeta> = {
     key: 'mistral',
     label: 'Mistral',
     vendor: 'Mistral AI',
+    // Aliases rather than pinned versions, so a point release does not retire
+    // this list out from under us. open-mistral-nemo used to sit here and was
+    // retired on 31 Jul 2026.
     models: [
-      { id: 'mistral-large-latest', label: 'Mistral Large' },
       { id: 'mistral-small-latest', label: 'Mistral Small', free: true },
-      { id: 'open-mistral-nemo', label: 'Mistral Nemo', free: true },
+      { id: 'mistral-medium-latest', label: 'Mistral Medium' },
+      { id: 'mistral-large-latest', label: 'Mistral Large' },
     ],
     defaultModel: 'mistral-small-latest',
     storageKey: 'mistral_key',
@@ -268,6 +293,11 @@ export const PROVIDERS: Record<ProviderKey, ProviderMeta> = {
     cost: 'free-tier',
     vendorPrefix: 'mistralai/',
     consoleUrl: 'https://console.mistral.ai/api-keys',
+    // A Mistral key issued before the workspace is activated answers every
+    // request with 429, immediately and forever — which reads as "busy" when
+    // it actually means "not switched on yet".
+    rateLimitHint:
+      'A brand-new Mistral key does this until you activate the free Experiment plan — console.mistral.ai → Billing, which needs a phone number. Once active the limit is about one request per second.',
   },
   cohere: {
     key: 'cohere',
@@ -296,16 +326,19 @@ export const PROVIDERS: Record<ProviderKey, ProviderMeta> = {
     vendor: 'Groq',
     // Groq runs open models on its own inference hardware, so the whole
     // catalogue is free-tier and unusually fast — nothing here can bill.
+    // Groq retired both Llama models on 16 Aug 2026 for free and developer
+    // tiers, which is what made this pane 404. Their own replacements are
+    // gpt-oss-120b/20b and qwen3.6-27b.
     models: [
+      { id: 'qwen/qwen3.6-27b', label: 'Qwen 3.6 27B', free: true },
+      { id: 'openai/gpt-oss-20b', label: 'GPT-OSS 20B', free: true },
       { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B', free: true },
-      { id: 'llama-3.3-70b-versatile', label: 'Llama 3.3 70B', free: true },
-      { id: 'llama-3.1-8b-instant', label: 'Llama 3.1 8B', free: true },
       { id: 'groq/compound', label: 'Compound', free: true },
     ],
     // Not gpt-oss-120b: the ChatGPT pane's free route already runs that on
     // Groq, and two panes streaming the same model on the same host compares
-    // nothing.
-    defaultModel: 'llama-3.3-70b-versatile',
+    // nothing. Qwen is a different house's model, so the pane earns its place.
+    defaultModel: 'qwen/qwen3.6-27b',
     storageKey: 'groq_key',
     baseUrlKey: 'groq_base_url',
     customModelKey: 'groq_custom_model',

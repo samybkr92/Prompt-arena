@@ -71,17 +71,38 @@ export default function Page() {
     [endpoints, setEndpoint],
   );
 
-  // Reflect what a routed pane will actually run. Without this the dropdown
-  // keeps showing the native seed default (claude-sonnet-5) while the run uses
-  // the endpoint's model, so the label contradicts the result.
+  /*
+    What each pane will actually run.
+
+    Two things pull a pane away from its stored selection. A routed pane runs
+    its endpoint's model, which the server prefers — without this the dropdown
+    would keep showing the native seed default while the run used something
+    else, so the label contradicted the result.
+
+    And seed defaults outlive the models they name: Groq retired
+    `llama-3.3-70b-versatile`, so every run of that pane 404'd while the
+    dropdown beside it had already refreshed with the models that do exist.
+    The list was live; the selection was not. Resolving against the live
+    catalogue here fixes that for every provider, not just the one that broke.
+  */
   const effectiveModels = React.useMemo(() => {
     const next = { ...selectedModels };
+
     for (const provider of PROVIDER_KEYS) {
       const endpoint = endpoints[provider];
       if (endpoint?.baseUrl && endpoint.model) next[provider] = endpoint.model;
+
+      const { models, live } = catalog[provider];
+      if (!live || models.length === 0) continue;
+      if (models.some((m) => m.id === next[provider])) continue;
+
+      // Prefer the pane's intended default; fall back to whatever is served.
+      const seed = PROVIDERS[provider].defaultModel;
+      next[provider] = models.some((m) => m.id === seed) ? seed : models[0].id;
     }
+
     return next;
-  }, [selectedModels, endpoints]);
+  }, [selectedModels, endpoints, catalog]);
 
   const handleRun = React.useCallback(() => {
     // Sending clears the box, the way a chat composer behaves.
